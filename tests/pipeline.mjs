@@ -60,7 +60,8 @@ try {
   if (!(await page.evaluate(() => !!document.querySelector("#genslot-review .genbar") && !document.querySelector("#stage .genbar")))) fail("the generate bar should be its own row above the page");
 
   const order = prompts.map(p => /affinity mapping/.test(p) ? "research" : /visual directions/.test(p) ? "inspiration" : /Draft this project's design tokens/.test(p) ? "system" : /WHAT TO MAKE/.test(p) ? "page" : "").filter(Boolean);
-  if (order.join(">") !== "research>inspiration>system>page") fail("stages ran out of order: " + order.join(">"));
+  // The home page comes first; after it may come a re-ask for smaller sections and the site's other pages.
+  if (!/^research>inspiration>system>page(>page)*$/.test(order.join(">"))) fail("stages ran out of order: " + order.join(">"));
   const brief = prompts.find(p => /WHAT TO MAKE/.test(p)) || "";
   for (const want of ["Members choose by where food comes from", "var(--accent)        #2F5D50", "Shop the week", "REJECTED ASSUMPTIONS", "Nothing else is a reference"])
     if (!brief.includes(want)) fail("design brief is missing: " + want);

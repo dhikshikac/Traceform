@@ -13,7 +13,7 @@ It ships with four sample projects: **Mali's Table** (a family-run northern Thai
 You add research. The AI reads it and builds each stage on top of the ones before it. You can change what it makes at every stage.
 
 ```
-research artifacts ─▶ themes, insight cards, assumptions ─▶ inspiration ─▶ design system ─▶ home page + review
+research artifacts ─▶ themes, insight cards, assumptions ─▶ inspiration ─▶ design system ─▶ website + review
      (you)                      (AI, editable)             (AI + you)     (AI, editable)   (AI, promptable)
 ```
 
@@ -21,15 +21,15 @@ research artifacts ─▶ themes, insight cards, assumptions ─▶ inspiration 
 |---|---|---|---|
 | 0 | **Projects** | — | The app opens on a list of your projects. **New project** asks what you're building, what kind of project it is (or lets Traceform decide from the description), its name, who it's for, and context. A card's menu has Open, Edit details, Rename, Duplicate and Delete. Deleted projects sit in **Recently deleted** for 30 days. |
 | 1 | **Research** | Groups findings into themes and insight cards, each with quotes copied from your files and a confidence level. Lists the assumptions an AI tool would make that the research doesn't support. | Upload `.txt`, `.md`, `.csv`, `.json` or `.pdf` files, or paste text. Edit, add and pin themes; open a card to edit its text, quotes and source; keep or reject assumptions. **Add something you learned** turns a typed note into cards. Every quote is checked against the uploaded text, and ones that can't be found are flagged. |
-| 2 | **Inspiration** | Three visual directions, each tied to an insight. For each, it names one real website; the server confirms the site exists and shows a screenshot of it. | Save a direction, drag over the part you want and say what to borrow, or borrow the whole thing. Upload your own reference images. Only what you save and mark informs later stages. |
-| 3 | **Design system** | Colour, type, spacing, radius, imagery and component tokens. Each has a why (the evidence), a "what it is not", and the AI's estimate of how common the choice is in AI output. Plus a paragraph of reasoning per section, and the content of the spec sheets: sample copy in the project's own words, the photographs the research calls for, and the kinds of image to avoid. | Edit any token's value, why and not. Swap in a prebuilt base (Material 3, Human Interface, Carbon, Polaris) or paste your own tokens as JSON. **Reset to draft** returns to what was generated. Upload your own photographs, each with a note on how to use it that you write or have the AI draft from the research and the photo itself. |
-| 4 | **Review** | A designed home page: its own structure, sections and copy, built from the research, the saved inspiration and the design system, with a decision record for every section. | Click a section to see why it is the way it is, ask about it, or prompt a change to just that section. Run the accessibility audit, go back through version history, and export. |
+| 2 | **Inspiration** | Three visual directions, each tied to an insight. For each, it names one real website; the server confirms the site exists and shows a screenshot of it. | Save a direction, drag over the part you want and say what to borrow, or borrow the whole thing. Upload your own reference images. Only what you save and mark informs later stages: those images, your notes on them, and their main colours (measured from the pixels) are sent to the design system. |
+| 3 | **Design system** | Colour, type, spacing, radius, imagery and component tokens. Each has a why (the evidence), a "what it is not", and the AI's estimate of how common the choice is in AI output. Plus a paragraph of reasoning per section, and the content of the spec sheets: sample copy in the project's own words, the photographs the research calls for, and the kinds of image to avoid. | Pick a **Base system**: the AI-generated one, or Material 3, Apple HIG, Carbon, Polaris or an uploaded `tokens.json`. A base sets colours, fonts, type scale, spacing, radius and button wording; imagery and motif always come from the research. Your edits sit on top of the base. Edit any token's value, why and not; edit each text style (font, size, line height, weight, letter spacing), component, imagery item and spacing step on its own. Every panel has **Prompt this part**, which fills its fields as a draft. The **Preview**, a short placeholder website styled by the current tokens, shows a draft live until you Apply or Cancel. **Reset to draft** returns to what was generated. Upload your own photographs, each with a note on how to use it that you write or have the AI draft from the research and the photo itself. |
+| 4 | **Review** | A designed website: the home page first, then every page in its nav, designed in the background with the same header, footer and CSS. Each has its own structure, sections and copy, built from the research, the saved inspiration and the design system, with a decision record for every section. | Move between pages through the site's own nav. Click a section to see why it is the way it is, ask about it, or prompt a change to just that section. Run the accessibility audit, go back through version history, and export. |
 
 Opening a page for the first time generates it, along with any earlier stage that hasn't been generated yet. Every page has a **Regenerate** button.
 
 **The project details steer every stage.** Each AI request starts with the project type, what you're building, who it's for and your context, followed by the avoid-list (your rejected assumptions and hard rules). The research then decides the specific choices. When research and context disagree, the AI is told to follow the research and say so.
 
-Without an AI connected, each stage fills in a clearly marked template instead, so every page still loads.
+Without an AI connected, each stage fills in a clearly marked, neutral template instead, so every page still loads. New projects never borrow Mali's Table's content.
 
 ### How the Review page keeps the design tied to the earlier pages
 
@@ -103,12 +103,20 @@ To turn the AI on, see [Connecting an AI](#connecting-an-ai).
 │       ├── 10-state-research.js  Seed data, tokens, persistence helpers, Research page
 │       ├── 20-design-system-specs.js  Hand-built spec sheets for the Mali's Table example
 │       ├── 21-system-generated.js  Spec sheets for every other project, drawn from generated content; photo upload cards
+│       ├── 22-type-styles.js     Editable text styles (font, size, line height, weight, spacing)
+│       ├── 23-style-groups.js    Editable components, imagery items and spacing steps
+│       ├── 24-base-system.js     Base system: AI draft, Material 3, HIG, Carbon, Polaris or uploaded tokens
+│       ├── 25-provenance.js      Where each value comes from, and which edit wins
+│       ├── 26-preview-extras.js  Live drafts in the System page Preview
+│       ├── 27-style-prompt.js    "Prompt this part" for the text style, component, photo and spacing panels
 │       ├── 30-site-renderer.js   The older fixed four-page layout and the "typical AI" baseline
+│       ├── 31-mali-design.js     Mali's Table's bundled designed home page
+│       ├── 32-system-specimen.js The System page Preview: a placeholder website styled by the tokens
 │       ├── 40-app.js             Design system and Review pages, the Review side panel, export, routing
 │       ├── 50-inspiration.js     Inspiration page
 │       ├── 60-projects.js        Multiple projects, landing page, new-project form, recently deleted
 │       ├── 70-generate.js        The AI pipeline: prompts, validation, templates, generate banners
-│       ├── 75-design-page.js     The designed home page: brief, token enforcement, frame, section prompts, versions
+│       ├── 75-design-page.js     The designed site: home page brief, other pages, token enforcement, frame, section prompts, versions
 │       └── 77-audit.js           The accessibility audit (axe-core)
 ├── public/img/                 Demo photographs for Mali's Table and the sample thumbnails
 ├── samples/research/           Fictional research files to try a new project with
@@ -146,8 +154,9 @@ To turn the AI on, see [Connecting an AI](#connecting-an-ai).
 - **Spacing is a fixed scale.** The app's own UI uses eight spacing steps defined as `--sp-0` to `--sp-7` at the top of `app.css`, on a 4px grid. Use those variables for every gap, padding and margin.
 - **State lives in the browser.** Projects are in `localStorage` under `traceform-projects`; uploaded images are in IndexedDB. There is no database or account system. To start over, use **Reset prototype data** in the export menu, or clear the site's data in the browser.
 - **Changing the seed data?** Mali's Table is `SEED()` in `10-state-research.js`; the other three samples are in `makeSeedStore()` in `60-projects.js`. Existing browsers keep their saved copy until it's cleared.
-- **Mali's Table is the hand-built example.** Its design-system sheets, typicality figures and four-page site were written by hand. Every other project shows only what was generated for it; where nothing has been generated yet, the page says so instead of showing a stand-in.
-- **Two kinds of generated site.** New generations produce the designed home page (`S.design`, rendered in a sandboxed frame). Mali's Table, and projects generated before that existed, still render with the fixed four-page layout in `30-site-renderer.js`, which keeps its own element-by-element side panel.
+- **Mali's Table is the pre-built example.** Its design-system sheets and typicality figures were written by hand, and its designed home page is bundled in `31-mali-design.js` (generated once, then pointed at the bundled photos). Every other project shows only what was generated for it, or a neutral template.
+- **Two kinds of generated site.** Every project now opens on the designed site (`S.design`, rendered in a sandboxed frame; `S.design.pages` holds every page). Projects generated before the page designer existed are designed the first time their Review page opens, or, offline, get a **Design this page** prompt. `30-site-renderer.js` still holds the older fixed four-page layout.
+- **Edits are layered.** The System page has a base system, token edits on it (`t.user`), and item edits (`S.typeStyles`, `S.compStyles`) that store only what changed. An unedited item follows the tokens; an item's own value beats the token. See `25-provenance.js`.
 - **The generated page is untrusted markup.** It is sanitised, held to the design tokens, and shown in a frame that cannot run scripts. The audit runs in a separate frame that can run scripts but has no access to the app.
 
 ---
@@ -236,11 +245,14 @@ The mock returns canned output for every pipeline stage, the designed page, and 
 |---|---|
 | Overall behaviour on every request | `server/providers/system.mjs` |
 | How project type and context are given to the AI | `projectHeader()` in `70-generate.js` |
-| What research, inspiration and tokens are sent | `insightDump()`, `inspirationDump()` in `70-generate.js`; `systemDump()` in `75-design-page.js` |
+| What research, inspiration and tokens are sent | `insightDump()`, `inspirationDump()`, `inspirationAttachments()` and `paletteOf()` in `70-generate.js`; `systemDump()` in `75-design-page.js` |
 | Themes, directions, real-site suggestions, tokens | `aiResearch`, `aiInspiration`, `aiRealSites`, `aiSystem` in `70-generate.js`. Each has a matching `apply…` function that validates the reply. |
 | What the design system's spec sheets show | `aiSystemKit()` and `cleanKit()` in `70-generate.js`; the sheets themselves in `21-system-generated.js` |
 | The note the AI drafts for an uploaded photo | `wireUserImgs()` in `40-app.js` |
 | The designed home page | `designBrief()`, `designRules()` and `applyHomePage()` in `75-design-page.js` |
+| The site's other pages | `designOtherPages()` and `aiSitePage()` in `75-design-page.js` |
+| "Prompt this part" on the text style, component, photo and spacing panels | `wireStylePrompt()` in `27-style-prompt.js` |
+| The base systems and their values | `BASES` in `10-state-research.js`; `BASE_TOKENS` in `40-app.js`; `BASE_ORDER` and `BASE_EXTRA` in `24-base-system.js` |
 | Which colours and fonts are allowed on the page | `designTokens()` and `enforceTokens()` in `75-design-page.js` |
 | Prompting one section | `sectionRules()`, `askSection()` and `applySectionEdit()` in `75-design-page.js` |
 | "Add something you learned" on the Research page | The research form handler in `10-state-research.js` |
@@ -279,7 +291,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for conventions and suggested next steps.
 ## Known limitations
 
 - Everything is saved in one browser. There are no accounts, sync or real-time collaboration.
-- Only the home page is designed. Its navigation names the other pages, but they are not built and the links do nothing.
+- The other pages of the site are designed one after another once the home page is done, so they take a while to appear, and a page whose request fails has to be retried.
 - The audit and the reflow check need the browser tab to be visible: a background tab is not drawn, so they wait rather than report on a page they could not measure.
 - A designed section can only be changed by prompting it. The direct content editor and the remove and reset buttons exist only for the older fixed layout.
 - "How common this choice is" percentages are the AI's estimates (or seeded numbers for Mali's Table). They are not measured from a real set of AI-generated sites. An edited token has no estimate, and none is shown.
