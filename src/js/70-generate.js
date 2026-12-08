@@ -453,12 +453,17 @@ function wireEditor(r,id){const W=site();
 /* ---------- hook into the existing pages ---------- */
 (function wrap(){
   const _research=renderResearch;renderResearch=function(){_research.apply(this,arguments);const s=$("#genslot-research");if(s){s.innerHTML=genBanner("research");wireBanner(s)}};
-  const _insp=renderInspiration;renderInspiration=function(){ensureProjectDefaults();_insp.apply(this,arguments);const hd=$("#inspBody .insp-hd");if(hd){hd.insertAdjacentHTML("afterend",slot("inspiration"));wireBanner($("#inspBody"))}
+  const _insp=renderInspiration;renderInspiration=function(){ensureProjectDefaults();_insp.apply(this,arguments);const hd=$("#inspBody > .page-hd");if(hd){hd.insertAdjacentHTML("afterend",slot("inspiration"));wireBanner($("#inspBody"))}
     const ex=$$("#inspBody .insp-sec")[1];if(ex&&!exploreList().length)ex.querySelector(".refgrid").innerHTML=`<div class="note" style="grid-column:1/-1">No directions yet. Generate them above from your research.</div>`};
-  const _sys=renderSystem;renderSystem=function(){ensureProjectDefaults();_sys.apply(this,arguments);const c=$("#sysCenter");if(c){c.insertAdjacentHTML("afterbegin",slot("system"));wireBanner(c)}};
+  const _sys=renderSystem;renderSystem=function(){ensureProjectDefaults();_sys.apply(this,arguments);const c=$("#sysCenter");if(c){const hd=c.querySelector(":scope>.pane-hd");hd?hd.insertAdjacentHTML("afterend",slot("system")):c.insertAdjacentHTML("afterbegin",slot("system"));wireBanner(c);
+    /* Same footer as Research and Inspiration: the next stage. */
+    c.insertAdjacentHTML("beforeend",`<div class="row stagefoot"><span class="spacer"></span><button class="btn filled" id="toReview"><span class="ms">arrow_forward</span>Continue to Review</button></div>`);$("#toReview",c).onclick=()=>go("review")}};
   const _rev=renderReview;renderReview=function(){ensureProjectDefaults();_rev.apply(this,arguments);/* The generate bar sits in its own row above the page, as on the other stages,
      rather than inside the preview. It steps aside while an old version is previewed. */
-    const gs=$("#genslot-review");if(gs){gs.innerHTML=previewVer===null?genBanner("site"):"";wireBanner(gs)}};
+    const gs=$("#genslot-review");if(gs){gs.innerHTML=previewVer===null?genBanner("site"):"";wireBanner(gs)}
+    /* Every page in the site's nav is designed, and a reload carries on where it stopped. */
+    const rs=$("#revSum");if(rs&&previewVer===null&&typeof dzPagesStatus==="function")rs.insertAdjacentHTML("beforeend",dzPagesStatus());
+    if(typeof ensureSitePages==="function")ensureSitePages()};
   const _rail=renderReviewRail;renderReviewRail=function(){_rail.apply(this,arguments);const r=$("#rail-review");const id=S.sel&&S.sel.kind==="el"?S.sel.id:null;if(!id||(S.design&&S.design.html)||(S.reviewTab||"panel")!=="panel")return;const card=$(".card.high",r);if(!card)return;
     card.querySelector(".row").insertAdjacentHTML("afterend",editorHTML(id));wireEditor(r,id)};
   const _ex=exploreList;exploreList=function(){if(S.directions&&S.directions.length)return S.directions;return S.pid==="p-mali"?_ex():[]};
@@ -494,7 +499,7 @@ function afterProjectCreated(){if(S.sources.some(s=>(s.text||"").trim()))runStag
 
 /* styles for this file */
 document.head.insertAdjacentHTML("beforeend",`<style>
-.genbar{display:flex;gap:var(--sp-3);align-items:center;flex-wrap:wrap;padding:var(--sp-3) var(--sp-4);border-radius:12px;background:var(--primary-container);color:var(--on-primary-container);margin:0 0 var(--sp-3)}
+.genbar{display:flex;gap:var(--sp-3);align-items:center;flex-wrap:wrap;padding:var(--sp-3) var(--sp-4);border-radius:12px;background:var(--primary-container);color:var(--on-primary-container);margin:0}
 .genbar>.ms{font-size:22px}.genbar .row{gap:var(--sp-2);flex-wrap:wrap}
 .genbar.done{background:var(--surface-container);color:var(--on-surface);padding:var(--sp-2) var(--sp-2) var(--sp-2) var(--sp-4)}.genbar.done>.ms{font-size:18px;color:var(--primary)}
 .genbar.warn{background:var(--tertiary-container,var(--surface-container-high));color:var(--on-tertiary-container,var(--on-surface))}

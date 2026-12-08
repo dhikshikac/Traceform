@@ -104,18 +104,6 @@ function genSpecSpace() {
 
 /* The stock photographs the imagery sheet needs and has not looked up yet. */
 var sysPhotoBusy;
-function sysPhotoFill() {
-  if (sysSeeded() || sysPhotoBusy || typeof photoResolve !== "function") return;
-  const want = systemKit().show.map(x => x.subject).filter(q => q && !photoGet(q));
-  if (!want.length) return;
-  sysPhotoBusy = true; const pid = currentPid();
-  (async () => {
-    for (const q of want) {
-      if (!stillOnProject(pid)) break;
-      if (await photoResolve(q) && stillOnProject(pid) && S.view === "system" && S.sysSection === "imagery") renderSystem();
-    }
-  })().finally(() => { sysPhotoBusy = false; });
-}
 function genSpecImagery() {
   const k = systemKit(); const im = T("imagery"), mo = T("motif");
   const spec = t => t && String(t.v || "").trim() && !/^\[/.test(t.v) && !/^none$/i.test(t.v) ? t : null;
@@ -187,7 +175,7 @@ function userImagerySheet() {
   }).join("");
   /* Same header as Inspirations: title, count, one line, and the add button. The whole
      section takes dropped images. */
-  return `<section class="card outlined insp-sec uidrop"><div class="pane-hd"><div><span class="title-l">Your photos <span class="badge p">${imgs.length}</span></span><div class="body-s osv">Real photos of this project. Add a note on where each goes.</div></div><span class="spacer"></span><label class="btn filled" for="uiFile" tabindex="0" role="button"><span class="ms">add</span>Add photo</label><input type="file" id="uiFile" accept="image/*" multiple hidden></div>
+  return `<section class="card outlined insp-sec uidrop"><div class="pane-hd"><div><span class="title-m">Your photos <span class="badge p">${imgs.length}</span></span><div class="body-s osv">Real photos of this project. Add a note on where each goes.</div></div><span class="spacer"></span><label class="btn filled" for="uiFile" tabindex="0" role="button"><span class="ms">add</span>Add photo</label><input type="file" id="uiFile" accept="image/*" multiple hidden></div>
     ${cards ? `<div class="refgrid uigrid">${cards}</div>` : `<div class="insp-anno-empty body-s osv">No photos yet. Drop them here or use Add photo.</div>`}</section>`;
 }
 
@@ -218,7 +206,7 @@ function motifSheet(mo) {
   const drawnCards = drawn.map(m => `<div class="mcard" ${tokBtn("motif")}><div class="msvg mtsvg" style="background:${esc(ground)};color:${esc(accent)}">${cleanSvg(m.svg)}</div><span class="title-s">${esc(m.name)}</span>${m.use ? `<span class="body-s osv">${esc(m.use)}</span>` : ""}</div>`).join("");
   const mineCards = mine.map((m, i) => `<div class="mcard"><div class="msvg" style="background:${esc(ground)}">${m.src ? `<img src="${m.src}" alt="${esc(m.name || "Motif")}" style="max-width:100%;max-height:100%;object-fit:contain">` : ""}</div><div class="row" style="flex-wrap:nowrap"><span class="title-s" style="flex:1;min-width:0">${esc(m.name || "Motif")}</span><span class="badge">Yours</span><button class="icon-btn rmref" data-mtdel="${i}" aria-label="Remove ${esc(m.name || "motif")}" title="Remove"><span class="ms">delete</span></button></div></div>`).join("");
   const empty = `<div class="insp-anno-empty body-s osv">${done ? "No motifs drawn yet." : "Regenerate the design system to draw motifs from your research and inspiration."} You can also add your own.</div>`;
-  return `<section class="card outlined insp-sec mtdrop"><div class="pane-hd"><div><span class="title-l">Motifs <span class="badge p">${drawn.length + mine.length}</span></span><div class="body-s osv">${mo ? esc(sysVal(mo.v)) : "Recurring shapes the site repeats."}</div></div><span class="spacer"></span>${sample && done ? `<button class="btn tonal" id="mtDraw"><span class="ms">auto_awesome</span>${drawn.length ? "Redraw" : "Draw motifs"}</button>` : ""}<label class="btn filled" for="mtFile" tabindex="0" role="button"><span class="ms">add</span>Add motif</label><input type="file" id="mtFile" accept="image/*,.svg" multiple hidden></div>
+  return `<section class="card outlined insp-sec mtdrop"><div class="pane-hd"><div><span class="title-m">Motifs <span class="badge p">${drawn.length + mine.length}</span></span><div class="body-s osv">${mo ? esc(sysVal(mo.v)) : "Recurring shapes the site repeats."}</div></div><span class="spacer"></span>${sample && done ? `<button class="btn tonal" id="mtDraw"><span class="ms">auto_awesome</span>${drawn.length ? "Redraw" : "Draw motifs"}</button>` : ""}<label class="btn filled" for="mtFile" tabindex="0" role="button"><span class="ms">add</span>Add motif</label><input type="file" id="mtFile" accept="image/*,.svg" multiple hidden></div>
     ${drawn.length || mine.length ? `<div class="mgrid">${drawnCards}${mineCards}</div>` : empty}</section>`;
 }
 function wireMotifs(c) {

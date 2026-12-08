@@ -45,7 +45,7 @@ const TraceformAI = (() => {
       const tools = (opts.tools || []).map(t => ({ name: t.name, description: t.description, input_schema: t.inputSchema }));
       let text = "";
       for (let round = 0; round <= MAX_TOOL_ROUNDS; round++) {
-        const res = await post({ tier: opts.modelTier || "default", messages, tools, json: !!opts._json });
+        const res = await post({ tier: opts.modelTier || "default", messages, tools, json: !!opts._json, ...(opts.background ? { background: true } : {}) });
         if (res.text) { text += (text ? "\n" : "") + res.text; opts.onText?.({ text }); }
         if (!res.tool_calls?.length || !opts.tools) break;
         messages.push({ role: "assistant", content: [...(res.text ? [{ type: "text", text: res.text }] : []), ...res.tool_calls.map(c => ({ type: "tool_use", id: c.id, name: c.name, input: c.input }))] });

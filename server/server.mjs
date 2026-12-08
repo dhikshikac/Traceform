@@ -22,7 +22,7 @@ import { buildAppJs } from "../scripts/build.mjs";
 import { getProvider } from "./providers/index.mjs";
 import { searchPhotos, photoInfo } from "./photos.mjs";
 import { extractPdf } from "./extract.mjs";
-import { checkUrls } from "./checkurl.mjs";
+import { checkUrls, isPublicHost } from "./checkurl.mjs";
 import { getShot } from "./shots.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -46,10 +46,10 @@ const hits = new Map();
 const photoCache = new Map();
 const SHOT_CACHE = path.join(ROOT, ".cache", "shots");
 const PHOTO_TTL = 6 * 60 * 60 * 1000;
-function limited(ip) {
-  const now = Date.now(), list = (hits.get(ip) || []).filter(t => now - t < 60_000);
-  list.push(now); hits.set(ip, list);
-  return list.length > RATE;
+function limited(ip, max = RATE, bucket = "") {
+  const key = ip + bucket, now = Date.now(), list = (hits.get(key) || []).filter(t => now - t < 60_000);
+  list.push(now); hits.set(key, list);
+  return list.length > max;
 }
 
 function send(res, status, body, type = "application/json") {
@@ -94,6 +94,30 @@ http.createServer(async (req, res) => {
       return send(res, 200, body);
     }
     if (url.pathname === "/api/images/health") return send(res, 200, photoInfo());
+    /* Image bytes for the Figma export. Stock photos live on other hosts that send
+       no CORS headers, so the page cannot read them itself. Only public http(s)
+       hosts, only images, at most 10 MB, and every redirect hop is checked again. */
+    if (url.pathname === "/api/image-bytes") {
+      if (limited(req.socket.remoteAddress, 300, "|img")) return send(res, 429, { code: "rate_limited", error: "Too many requests; try again in a minute." });
+      try {
+        let target = new URL(url.searchParams.get("url") || "");
+        let r;
+        for (let hop = 0; hop < 4; hop++) {
+          if (!/^https?:$/.test(target.protocol) || !(await isPublicHost(target.hostname))) return send(res, 400, { code: "blocked", error: "Not a public image URL." });
+          r = await fetch(target, { redirect: "manual", signal: AbortSignal.timeout(15000), headers: { "user-agent": "traceform/0.1 (figma export)" } });
+          if (r.status >= 300 && r.status < 400 && r.headers.get("location")) { target = new URL(r.headers.get("location"), target); continue; }
+          break;
+        }
+        const type = (r && r.headers.get("content-type")) || "";
+        if (!r || !r.ok || !type.startsWith("image/")) return send(res, 502, { code: "no_image", error: "That URL did not return an image." });
+        const buf = Buffer.from(await r.arrayBuffer());
+        if (buf.length > 10 * 1024 * 1024) return send(res, 413, { code: "too_big", error: "Image is larger than 10 MB." });
+        res.writeHead(200, { "content-type": type, "cache-control": "public, max-age=86400" });
+        return res.end(buf);
+      } catch (e) {
+        return send(res, 502, { code: "no_image", error: "Could not fetch that image." });
+      }
+    }
     if (url.pathname === "/api/shot") {
       try {
         const rec = await getShot(url.searchParams.get("url") || "", url.searchParams.get("w"), SHOT_CACHE);
@@ -127,8 +151,11 @@ http.createServer(async (req, res) => {
     }
     if (url.pathname === "/api/ai" && req.method === "POST") {
       if (!provider.configured) return send(res, 503, { code: "not_configured", error: "No AI provider configured. Copy .env.example to .env and add a key." });
-      if (limited(req.socket.remoteAddress)) return send(res, 429, { code: "rate_limited", error: "Too many requests; try again in a minute." });
       const body = await readBody(req);
+      /* Pages designed in the background have their own allowance, so they never
+         use up the one that what the designer is doing right now draws on. */
+      if (limited(req.socket.remoteAddress, RATE, body && body.background ? "|bg" : "")) return send(res, 429, { code: "rate_limited", error: "Too many requests; try again in a minute." });
+      delete body.background;
       const out = await provider.complete(body);
       return send(res, 200, out);
     }

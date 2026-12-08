@@ -83,7 +83,3 @@ function photoCredits() {
   return out;
 }
 
-async function photosHealth() {
-  try { const r = await fetch("/api/images/health"); if (!r.ok) { PHOTOS_ON = false; return null; } return await r.json(); }
-  catch { PHOTOS_ON = false; return null; }
-}

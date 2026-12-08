@@ -610,14 +610,14 @@ function mountDesignFrame(st) {
   const key = designFrameHTML();
   let f = st.querySelector("#designFrame");
   if (!f || dzFrameKey !== key || !f.contentDocument) {
-    st.innerHTML = `<div class="designwrap"><iframe id="designFrame" class="designframe" sandbox="allow-same-origin" title="Designed home page"></iframe></div><div id="designCredits"></div>`;
+    st.innerHTML = `<div class="designwrap"><iframe id="designFrame" class="designframe" sandbox="allow-same-origin" title="Designed home page"></iframe></div>`;
     f = st.querySelector("#designFrame");
     dzFrameKey = key;
     f.onload = () => wireDesignFrame(f);
     f.srcdoc = key;
   } else {
     // Anything else the last render left on the stage (the generate banner is re-added by its owner).
-    [...st.children].forEach(c => { if (!c.classList.contains("designwrap") && c.id !== "designCredits") c.remove(); });
+    [...st.children].forEach(c => { if (!c.classList.contains("designwrap")) c.remove(); });
   }
   f.classList.toggle("phone", S.device === "phone");
   syncDesignFrame();
@@ -677,7 +677,6 @@ function syncDesignFrame() {
   });
   fillDesignPhotos(doc);
   if (f._fit) f._fit();
-  const cr = document.querySelector("#designCredits"); if (cr) cr.innerHTML = photoCreditBar();
 }
 function scrollDesignTo(id) {
   const f = document.querySelector("#designFrame"); const doc = f && f.contentDocument; if (!doc) return;
@@ -946,42 +945,92 @@ async function aiSitePage(label, home) {
     `- Use exactly this header (with "${label}" marked as the current page instead of Home) and this footer:\n${ch.header}\n${ch.footer}\n` +
     `- Prefix every data-tf id with "${dzKey(label)}-".\n\nHOME PAGE CSS (already loaded):\n${String(home.css || "").slice(0, 7000)}\n\n` +
     `JSON (no extra keys, no markdown fences): ${designSchema()}\n"reasoning" is 1-2 sentences on why this page is shaped this way.`;
-  return aiRetry(() => sample.json(prompt, { modelTier: "default" }), 4);
+  let out = await aiRetry(() => sample.json(prompt, { modelTier: "default", background: true }), 4);
+  /* Same second ask as the home page: smaller models pack a page into one or two
+     big sections, which leaves the Review panel with a few long records. */
+  const count = o => o && typeof o.html === "string" ? (o.html.match(/data-tf="/g) || []).length : 0;
+  if (count(out) && count(out) < 5) {
+    try {
+      const again = await aiRetry(() => sample.json(`${prompt}\n\nYOUR LAST PAGE HAD ONLY ${count(out)} SECTION${count(out) === 1 ? "" : "S"} (${(out.sections || []).map(s => s.name).join(", ")}). Split it into 5 to 8 smaller data-tf sections, each doing one job (for example the page intro, each group of items, how it works, proof, and the call to action), plus the shared header and footer. Keep the same design, copy and evidence.`, { modelTier: "default", background: true }), 4);
+      if (count(again) > count(out)) out = again;
+    } catch (e) { }
+  }
+  return out;
 }
 /* Built the way applyHomePage builds the home page, without replacing it. */
 function dzPageFrom(out) {
   const keep = S.design, keepDesigns = S.designs, keepSel = S.sel, keepPrev = S.designPrev;
   try { applyHomePage(out); return S.design; } finally { S.design = keep; S.designs = keepDesigns; S.sel = keepSel; S.designPrev = keepPrev; }
 }
-async function designOtherPages() {
-  const d = S.design; if (!d || !d.html || !sample) return;
-  const pid = S.pid, at = d.at;
-  const labels = (d.nav || []).filter(n => !n.current).map(n => n.label).filter(l => l && dzKey(l) !== "home").slice(0, 4);
-  d.page = "home";
-  d.pages = [{ key: "home", label: (d.nav || []).find(n => n.current)?.label || "Home", ready: true }, ...labels.map(l => ({ key: dzKey(l), label: l, ready: false }))];
-  dzStash(); save(); if (S.view === "review") renderReview();
-  const home = { html: d.html, css: d.css };
-  for (const label of labels) {
-    let pg = null;
-    /* The provider fails in bursts; a page that failed waits and gets one more try. */
-    for (let k = 0; k < 2 && !pg; k++) { if (k) await new Promise(r => setTimeout(r, 8000)); try { pg = dzPageFrom(await aiSitePage(label, home)); } catch (e) { } }
-    if (S.pid !== pid || !S.design || S.design.at !== at) return;     // another project, or a newer design
-    const slot = dzPages().find(p => p.key === dzKey(label)); if (!slot) continue;
-    if (pg) { Object.assign(slot, { html: pg.html, css: `${home.css}\n${pg.css}`, extra: {}, sections: pg.sections, photos: pg.photos, reasoning: pg.reasoning, ready: true }); toast(`${label} page designed`); }
-    else { slot.failed = true; toast(`Couldn't design the ${label} page`); }
-    save(); if (S.view === "review") renderReview();
-  }
+/* Every page in the site's nav gets designed, not just the home page. They are
+   designed one at a time after the home page (the provider rate-limits bursts).
+   The list of pages is saved with the design, so a reload, a project switch or
+   an older design that only ever had a home page carries on from where it got
+   to: ensureSitePages() runs whenever the Review page is drawn. */
+var dzBusy = Object.create(null);   // "<pid>|<at>|<key>" -> true while that page is being designed
+function dzSlotKey(key) { return `${S.pid}|${S.design && S.design.at}|${key}`; }
+function dzNavLabels(d) {
+  return (d.nav || []).filter(n => !n.current).map(n => n.label).filter(l => l && dzKey(l) !== "home").slice(0, 4);
 }
-
+/* Make sure the design has a slot for every nav page. Returns the slots still to design. */
+function dzPlanPages() {
+  const d = S.design; if (!d || !d.html) return [];
+  if (!Array.isArray(d.pages) || !d.pages.length) {
+    d.page = "home";
+    d.pages = [{ key: "home", label: (d.nav || []).find(n => n.current)?.label || "Home", ready: true }, ...dzNavLabels(d).map(l => ({ key: dzKey(l), label: l, ready: false }))];
+    dzStash(); save();
+  }
+  return d.pages.filter(p => !p.ready && !p.failed && !dzBusy[dzSlotKey(p.key)]);
+}
+async function dzDesignSlot(slot) {
+  const d = S.design, pid = S.pid, at = d.at, bk = dzSlotKey(slot.key);
+  if (dzBusy[bk]) return;
+  dzBusy[bk] = true; delete slot.busy;   // a flag older saves stored; dzBusy replaces it
+  if (S.view === "review") renderReview();
+  const homeSlot = dzPages().find(p => p.key === "home") || {};
+  const home = { html: homeSlot.html || d.html, css: homeSlot.css || d.css };
+  let pg = null;
+  try {
+    /* The provider fails in bursts; a page that failed waits and gets one more try. */
+    for (let k = 0; k < 2 && !pg; k++) { if (k) await new Promise(r => setTimeout(r, 8000)); try { pg = dzPageFrom(await aiSitePage(slot.label, home)); } catch (e) { } }
+  } finally { delete dzBusy[bk]; }
+  if (S.pid !== pid || !S.design || S.design.at !== at) return;     // another project, or a newer design
+  const live = dzPages().find(p => p.key === slot.key); if (!live) return;
+  if (pg) { Object.assign(live, { html: pg.html, css: `${home.css}\n${pg.css}`, extra: {}, sections: pg.sections, photos: pg.photos, reasoning: pg.reasoning, ready: true, failed: false }); toast(`${live.label} page designed`); }
+  else { live.failed = true; toast(`Couldn't design the ${live.label} page · click it in the site's nav to try again`); }
+  save(); if (S.view === "review") renderReview();
+}
+var dzQueueRunning = false;
+async function designOtherPages() {
+  if (dzQueueRunning || typeof sample === "undefined" || !sample) return;
+  dzQueueRunning = true;
+  try {
+    for (;;) {
+      if (!S.design || !S.design.html) break;
+      const next = dzPlanPages()[0]; if (!next) break;
+      await dzDesignSlot(next);
+    }
+  } finally { dzQueueRunning = false; }
+}
+/* Called after every Review render: carries on with any page not designed yet. */
+function ensureSitePages() {
+  if (typeof previewVer !== "undefined" && previewVer !== null) return;
+  if (!S.design || !S.design.html || typeof sample === "undefined" || !sample) return;
+  if (dzPlanPages().length) setTimeout(() => { designOtherPages().catch(() => { }); }, 0);
+}
 /* Clicking a page that failed designs it again. */
 async function retrySitePage(key) {
-  const d = S.design; const slot = dzPages().find(p => p.key === key); if (!d || !slot || slot.busy) return;
-  const pid = S.pid, at = d.at, home = dzPages().find(p => p.key === "home") || {};
-  slot.busy = true; slot.failed = false; toast(`Designing the ${slot.label} page…`); if (S.view === "review") renderReview();
-  let pg = null; try { pg = dzPageFrom(await aiSitePage(slot.label, { html: home.html || d.html, css: home.css || d.css })); } catch (e) { }
-  if (S.pid !== pid || !S.design || S.design.at !== at) return;
-  slot.busy = false;
-  if (pg) { Object.assign(slot, { html: pg.html, css: `${home.css || d.css}\n${pg.css}`, extra: {}, sections: pg.sections, photos: pg.photos, reasoning: pg.reasoning, ready: true }); toast(`${slot.label} page designed`); }
-  else { slot.failed = true; toast(`Couldn't design the ${slot.label} page · click it to try again`); }
-  save(); if (S.view === "review") renderReview();
+  const slot = dzPages().find(p => p.key === key); if (!S.design || !slot || dzBusy[dzSlotKey(key)]) return;
+  if (typeof sample === "undefined" || !sample) { toast("Connect an AI to design this page"); return; }
+  slot.failed = false; toast(`Designing the ${slot.label} page…`);
+  await dzDesignSlot(slot);
+}
+/* One line under the Review header while pages are still on their way. */
+function dzPagesStatus() {
+  const pages = dzPages(); if (pages.length < 2) return "";
+  const busy = pages.find(p => dzBusy[dzSlotKey(p.key)]);
+  const waiting = pages.filter(p => !p.ready && !p.failed).length;
+  const failed = pages.filter(p => p.failed);
+  if (!waiting && !failed.length) return "";
+  return `<span class="body-s osv" id="dzPagesStatus">${busy ? `Designing the ${esc(busy.label)} page…` : waiting ? "Waiting to design the other pages…" : ""}${waiting ? ` ${pages.length - waiting} of ${pages.length} pages ready.` : ""}${failed.length ? ` ${failed.map(p => esc(p.label)).join(", ")} failed; click ${failed.length === 1 ? "it" : "them"} in the site's nav to try again.` : ""}</span>`;
 }

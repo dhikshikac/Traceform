@@ -17,13 +17,13 @@
   <span class="row body-s osv" id="aiState"><span class="ai-dot"></span>AI connecting…</span>
   <div style="position:relative"><button class="icon-btn" id="exportBtn" aria-label="Export" aria-haspopup="menu"><span class="ms">ios_share</span></button>
     <div class="menu" id="exportMenu" hidden role="menu">
-      <button data-x="figma"><span class="ms">deployed_code</span>Push to Figma (variables + frames)</button>
-      <button data-x="tokens-json"><span class="ms">data_object</span>Tokens → JSON</button>
-      <button data-x="tokens-css"><span class="ms">css</span>Tokens → CSS variables</button>
-      <button data-x="gaps"><span class="ms">help_center</span>Gaps → interview guide</button>
-      <button data-x="receipts"><span class="ms">receipt_long</span>Receipts → Markdown</button>
-      <button data-x="credits"><span class="ms">photo_library</span>Photo credits → Markdown</button>
-      <button data-x="reset"><span class="ms">restart_alt</span>Reset prototype data</button>
+      <button data-x="figma-frames" role="menuitem"><span class="ms">web</span>Final design → Figma frames</button>
+      <button data-x="figma" role="menuitem"><span class="ms">deployed_code</span>Tokens → Figma variables</button>
+      <button data-x="tokens-json" role="menuitem"><span class="ms">data_object</span>Tokens → JSON</button>
+      <button data-x="tokens-css" role="menuitem"><span class="ms">css</span>Tokens → CSS variables</button>
+      <button data-x="gaps" role="menuitem"><span class="ms">help_center</span>Gaps → interview guide</button>
+      <button data-x="receipts" role="menuitem"><span class="ms">receipt_long</span>Receipts → Markdown</button>
+      <button data-x="credits" role="menuitem"><span class="ms">photo_library</span>Photo credits → Markdown</button>
     </div></div>
   <button class="icon-btn" id="themeBtn" aria-label="Toggle theme"><span class="ms">dark_mode</span></button>
 </div>
@@ -51,11 +51,11 @@
         <div class="col" id="srcList" style="gap:var(--sp-0)"></div>
       </aside>
       <div class="pane center">
-        <div class="pane-hd"><div style="flex:1;min-width:220px"><div class="title-l">Insights</div></div></div>
+        <div class="pane-hd page-hd"><div class="page-hd-t"><h1 class="title-l">Insights</h1><p class="body-s osv">Themes and insight cards drawn from your artifacts. Open a card to edit it, or pin a theme to keep it.</p></div></div>
         <div class="rsum" id="rSum"></div>
         <div id="genslot-research" data-genslot="research"></div>
         <div class="themes" id="themes"></div>
-        <div class="row stagefoot"><span class="body-s osv">Only insights backed by your research carry through to the next stages.</span><button class="btn filled" id="lockBtn"><span class="ms">arrow_forward</span>Continue to Inspiration</button></div>
+        <div class="row stagefoot"><span class="spacer"></span><button class="btn filled" id="lockBtn"><span class="ms">arrow_forward</span>Continue to Inspiration</button></div>
       </div>
       <aside class="pane side" id="rail-research">
         <div class="pane-hd"><span class="title-m">Assumptions</span></div>
@@ -91,7 +91,7 @@
     <!-- REVIEW -->
     <section class="view g2" id="v-review">
       <div class="pane center">
-        <div class="pane-hd revhd"><div class="title-l">Review</div></div>
+        <div class="pane-hd page-hd"><div class="page-hd-t"><h1 class="title-l">Review</h1><p class="body-s osv">Your designed website. Click a section to see why it looks that way.</p></div></div>
         <div id="genslot-review" data-genslot="site"></div>
         <div class="rsum" id="revSum"></div>
         <div class="stage" id="stage"></div>
@@ -101,7 +101,6 @@
   </main>
 </div>
 
-<div hidden aria-hidden="true" id="legacyStubs"><button id="pickRef"></button><input type="file" id="refFile"><div id="dropRef"></div><form id="palForm"><input id="palInput"></form><form id="quoteForm"><textarea id="quoteInput"></textarea></form><form id="findForm"><input id="findInput"><button id="findBtn"></button></form><button id="buildSysBtn"></button><div id="tiles"></div><div id="shelfSum"></div><div id="shelfBal"></div><div id="refFilters"></div><div id="trendSeg"></div><button id="baselinePill"></button><div id="trendBody"></div><div id="rail-trending"></div><div id="rail-reference"></div><div id="trendFilters"></div></div>
 <div class="toast" id="toast" role="status"></div>
 
 <!-- app.js is built from src/js/*.js (see scripts/build.mjs). The dev server builds it on every request. -->

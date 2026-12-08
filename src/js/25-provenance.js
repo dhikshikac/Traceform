@@ -10,8 +10,6 @@
      - overridersOf: which items ignore a system setting because they set their own. */
 
 function baseShort() { const k = baseKey(); return k === "custom" ? "your AI draft" : k === "upload" ? "your uploaded tokens" : BASES[k].name; }
-function baseChipHTML() { return `<button type="button" class="chip sm assist base-chip" data-gobase title="Change the base system"><span class="ms" style="font-size:16px">layers</span>Base: ${esc(baseShort())}</button>`; }
-function wireBaseChip(root) { $$("[data-gobase]", root).forEach(b => b.onclick = e => { e.stopPropagation(); S.sysSection = "base"; select(null); save(); renderSystem(); }); }
 
 /* One wording for where a value comes from. */
 function provLabel(edited) { return edited ? "Edited by you" : `From ${baseShort()}`; }
@@ -19,12 +17,6 @@ function provBadge(edited) { return edited ? '<span class="badge p">Edited by yo
 
 /* The value the base system gives a token, before your edits. */
 function baseTokenValue(k) { try { const t = baseTokens(baseKey(), S.baseImport).find(x => x.k === k); return t ? t.v : null; } catch { return null; } }
-function resetTokenToBase(k) {
-  const fresh = baseTokens(baseKey(), S.baseImport).find(x => x.k === k); const i = (S.tokens || []).findIndex(x => x.k === k);
-  if (!fresh || i < 0) return;
-  snapshot(`reset ${k} to ${baseShort()}`); S.tokens[i] = fresh; if (typeof mineLabel === "function") fresh.mine = mineLabel(fresh);
-  save(); renderSystem(); if (S.view === "review") renderReview(); toast(`${decName(fresh)} follows ${baseShort()} again`);
-}
 
 /* Which system setting a style property follows, in words and as a key. */
 const SCALE_WORD = { "space.scale": i => i === 0 ? "the first spacing step" : `spacing step ${i + 1}`, "shape.radius": i => `the ${["small", "medium", "large"][i] || "step " + (i + 1)} corner radius` };
@@ -33,7 +25,6 @@ function sgFrom(item, p) {
   return (m[item.id] || {})[p.k] || null;
 }
 function sysSourceWord(from) { if (!from) return ""; const [k, i] = from.split(":"); return SCALE_WORD[k] ? SCALE_WORD[k](+i) : decName(T(k) || { k }); }
-const TS_FROM = { size: () => "type.scale", font: s => s.fam === "display" ? "type.display" : "type.body" };
 function tsSourceWord(prop, s) { return prop === "size" ? "the type scale" : prop === "font" ? `the ${s.fam === "display" ? "display" : "body"} font` : ""; }
 
 /* Items that set their own value instead of following a system setting.

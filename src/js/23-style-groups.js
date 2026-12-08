@@ -104,11 +104,6 @@ function sgSample(item) {
   }
   return "";
 }
-function sgSheet(group) {
-  const sel = S.sel && S.sel.kind === "cstyle" ? S.sel.id : null;
-  const rows = SG_ITEMS[group].map(item => `<div class="trow pick ${sel === item.id ? "sel" : ""}" data-cstyle="${item.id}" tabindex="0" role="button" aria-label="Edit ${esc(item.name)}"><div class="tmeta"><div class="title-s">${esc(item.name)}</div><div>${provBadge(sgEdited(item.id))}</div><div class="body-s osv">${esc(item.role)}</div><div class="body-s osv">${item.props.map(p => `${esc(p.label)} ${esc(sgShow(p, sgVal(item, p)))}`).join(" · ")}</div></div><div class="tsample" style="background:${esc(tv("color.ground") || "#fff")};padding:12px;border-radius:12px">${sgSample(item)}</div></div>`).join("");
-  return SHEET(SH(group === "components" ? "Component styles" : "Photo and logo styles", "click one to edit its properties") + rows);
-}
 function wireStyleRows(root) {
   $$("[data-cstyle]", root).forEach(r => {
     const go = () => { select({ kind: "cstyle", id: r.dataset.cstyle }); renderSystem(); };
@@ -213,13 +208,13 @@ function renderScaleRail() {
   const part = S.sel.pick && typeof pickById === "function" ? pickById(S.sel.pick) : null;
   r.innerHTML = `<div class="rhead"><div class="title-m" style="min-width:0">${esc(part ? part.name : info.name(i))}</div><span class="spacer"></span><button class="icon-btn" data-closesel aria-label="Clear selection"><span class="ms">close</span></button></div>
   ${refs.length > 1 ? `<div class="field"><label for="scProp">Property</label><select id="scProp">${refs.map(([rk, ri]) => `<option value="${rk}:${ri}" ${rk === k && ri === i ? "selected" : ""}>${esc(SCALE_INFO[rk].name(ri))} · ${scaleNums(rk)[ri] ?? "–"}px</option>`).join("")}</select></div>` : part ? `<div class="body-s osv">${esc(info.name(i))}</div>` : ""}
-  <div class="field"><span class="label-m osv">${k === "space.scale" ? "Spacing scale" : "Corner radii"}</span><div class="row" style="gap:6px;flex-wrap:wrap">${steps}</div></div>
+  <div class="field"><span class="label-m osv">${k === "space.scale" ? "Spacing scale" : "Corner radii"}</span><div class="row" style="gap:var(--sp-2);flex-wrap:wrap">${steps}</div></div>
   <form class="sys-editor" id="scForm" novalidate>
     <div class="field"><label for="scVal">${k === "space.scale" ? "Space" : "Radius"} (px)</label><input type="number" id="scVal" value="${esc(dv)}" min="0" max="${info.max}" step="1" inputmode="decimal"></div>
     <div class="body-s osv">Used for ${esc(info.use[i] || "larger layouts")}.</div>
     ${(() => { const bn = (String(baseTokenValue(k) || "").match(/\d+(?:\.\d+)?/g) || []).map(Number); const bv = bn[i]; const mine = t.user && bv != null && bv !== cur; return `<div class="fnote ${mine ? "own" : ""}">${mine ? `Edited by you · ${esc(baseShort())} sets ${bv}px <button type="button" class="linkish" id="scUseBase">use ${bv}px</button>` : `From ${esc(baseShort())}`}</div>`; })()}
     ${overridersHTML(k, i)}
-    <div class="sc-prev" style="padding:14px;border:1px solid var(--outline-variant);border-radius:12px;display:flex;align-items:center;gap:12px">${scSample(k, dv)}</div>
+    <div class="sc-prev" style="padding:var(--sp-4);border:1px solid var(--outline-variant);border-radius:12px;display:flex;align-items:center;gap:var(--sp-3)">${scSample(k, dv)}</div>
     <section class="sys-whybox"><span class="title-s">Why this setting?</span><div class="body-m">${esc(plainWhy(t)) || '<span class="osv">No explanation added.</span>'}</div>${cs.length ? `<div class="sys-based"><span class="body-s osv">Based on</span>${basedOnHTML(cs)}</div>` : ""}</section>
     <p class="body-s bad-t" id="scErr" role="alert"></p>
     <div class="row sys-apply" id="scActions" ${String(dv) !== String(cur) ? "" : "hidden"}><span class="spacer"></span><button type="button" class="btn text sm" id="scCancel">Cancel</button><button type="submit" class="btn filled sm">Apply change</button></div>

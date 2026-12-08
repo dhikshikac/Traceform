@@ -46,7 +46,15 @@ The Review side panel has three tabs:
 | **Audit** | [axe-core](https://github.com/dequelabs/axe-core) run on the page as rendered, against the WCAG 2.2 A and AA rules it automates plus its best-practice rules. Each problem is written in plain language: what is wrong, who it affects, where it is, and how to fix it, with the WCAG number and axe's own wording under **Technical details**. **Fix it for me** appears only when a contrast failure is between two of your tokens. Whether the page fits a 320px-wide screen has no axe rule, so Traceform measures that one itself. |
 | **History** | Every token edit, section edit and regenerated page is a version you can preview and restore. |
 
-Photographs on the page are searched from a stock library, never generated, and each one is credited under the preview.
+Photographs on the page are searched from a stock library, never generated, and their credits are available from the export menu (**Photo credits → Markdown**).
+
+---
+
+### Exporting
+
+The export menu in the app bar downloads a file for each item: tokens as JSON or CSS variables, the open research gaps as an interview guide, every section's receipts, and photo credits.
+
+**Final design → Figma frames** and **Tokens → Figma variables** download a `.json` file for the Traceform Figma plugin in [`figma-plugin/`](figma-plugin). In the Figma desktop app, import it once with **Plugins → Development → Import plugin from manifest…** and choose `figma-plugin/manifest.json`, then run **Traceform import** and choose the file. The frames export draws every designed page at desktop and phone width as editable layers (frames, live text in the site's fonts, photographs) on a new Figma page, and adds the design tokens as variables that the frames' colours are linked to.
 
 ---
 

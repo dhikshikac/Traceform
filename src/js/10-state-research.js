@@ -50,16 +50,14 @@ const SEED=()=>({
     {id:"r9",type:"type",kind:"yours",title:"Soft humanist serif sample",borrow:"display face direction",why:"c4 “very human”",ph:"typeS"},
     {id:"r8",type:"palette",kind:"yours",title:"Turmeric & chili (the common one)",borrow:"nothing — kept as a comparison",why:"assumption a6; 78% of AI sites",colors:["#F4C430","#C8372D","#2B2B2B","#FFFFFF"]}
   ],
-  refFilter:"all",
   baseSystem:"custom",
   tokens:null,sysSection:"color",sysBuilt:false,
   page:"home",device:"desk",overlays:{receipts:true,prev:true,gaps:false},
-  elements:{},history:[],log:[],sel:null,trend:"similar"
+  elements:{},history:[],log:[],sel:null
 });
 let S=load()||SEED();
 try{hydrateAndRender()}catch{}
-function load(){try{const j=localStorage.getItem("traceform-v1");return j?JSON.parse(j):null}catch{return null}}
-function save(){try{const c={...S,tiles:S.tiles.map(t=>({...t,img:undefined})),history:S.history.slice(-30)};localStorage.setItem("traceform-v1",JSON.stringify(c))}catch{}}
+/* load() and save() are in 60-projects.js, which stores every project. */
 const $=(q,r=document)=>r.querySelector(q),$$=(q,r=document)=>[...r.querySelectorAll(q)];
 const uid=p=>p+Math.random().toString(36).slice(2,7);
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
@@ -136,7 +134,9 @@ let sample=null;
 (async()=>{try{sample=await TraceformAI.connect()}catch{sample=null}
   const el=$("#aiState");if(sample){el.innerHTML='<span class="ai-dot live"></span>AI live'}else{el.innerHTML='<span class="ai-dot"></span>AI offline · connect a provider'}
   // A Review page that was waiting on the AI to design an older project can start now.
-  if(sample&&S&&S.view==="review"&&typeof needsDesignUpgrade==="function"&&needsDesignUpgrade())renderReview()})();
+  if(sample&&S&&S.view==="review"&&typeof needsDesignUpgrade==="function"&&needsDesignUpgrade())renderReview();
+  // So can any page of the designed site that has not been designed yet.
+  else if(sample&&S&&S.view==="review"&&typeof ensureSitePages==="function"){ensureSitePages();renderReview()}})();
 const RULES=`You are the design assistant inside Traceform, a research-first design tool. Help the designer keep an AI-generated website grounded in research and distinct from generic AI output. Answer in 2-5 short sentences, plain language, no headings. Cite research (card id, quote, survey number, shelf tile) when justifying a choice. Never propose anything on the avoid list. When asked to change the selected thing, use the tools then say what changed in one sentence; when asked a question, answer without changing anything. Typicality percentages are estimates; say so if asked.`;
 function ctxSummary(){const toks=(S.tokens||defaultTokens()).map(t=>`${t.k}=${t.v} | why: ${t.why} | not: ${t.not}`).join("\n");const cards=S.themes.map(t=>`[${t.name}] `+t.cards.map(c=>`${c.id}: ${c.text} (${c.quote})`).join(" ; ")).join("\n");const princ=S.principles.map((p,i)=>`${i+1}. ${p.text}${p.hard?" (hard)":""}`).join("\n");const shelf=S.tiles.map(t=>`${t.id} [${t.type}/${t.kind}${t.flag?", flagged":""}] ${t.title} — borrow: ${t.borrow}`).join("\n");return`${typeof projectHeader==="function"?projectHeader():"PROJECT: "+S.project}\nPRINCIPLES:\n${princ}\nAVOID: ${avoidList().join("; ")}\nCARDS:\n${cards}\nSHELF:\n${shelf}\nTOKENS:\n${toks}\nELEMENT OVERRIDES: ${JSON.stringify(S.elements)}`}
 
@@ -260,7 +260,7 @@ function renderResearchUnsafe(){
   $("#rSum").innerHTML=`<span class="body-s osv">${all.length} insight${all.length===1?"":"s"} in ${S.themes.length} theme${S.themes.length===1?"":"s"}</span><span class="spacer"></span>${
     nCheck?`<button class="chip sm ${rCheckOnly?"on":""}" id="rCheck"><span class="ms" style="font-size:16px">${rCheckOnly?"close":"error"}</span>${rCheckOnly?"Show all":`${nCheck} to check`}</button>`
          :`<span class="chip sm ok" id="rCheckOk"><span class="ms" style="font-size:16px">${all.length?"check_circle":"remove"}</span>${all.length?"0 to check":"Nothing to check yet"}</span>`
-    }<button class="btn filled sm" id="addTheme"><span class="ms">add</span>Theme</button>`;
+    }<button class="btn tonal sm" id="addTheme"><span class="ms">add</span>Theme</button>`;
   // The row is rebuilt on every render, so the button is rebound here rather than once at load.
   $("#addTheme")&&($("#addTheme").onclick=addThemeNow);
   $("#rCheck")&&($("#rCheck").onclick=()=>{rCheckOnly=!rCheckOnly;renderResearch()});
@@ -348,32 +348,7 @@ function dragDrop(el,fn){el.addEventListener("dragover",e=>{e.preventDefault();e
 dragDrop($("#dropSrc"),addSourceFiles);
 $("#pasteSrc").onclick=()=>dialog(`<span class="headline-s">Paste research</span><div class="row" style="gap:var(--sp-3)"><div class="field" style="flex:2;min-width:180px"><label for="pasteName">Name</label><input id="pasteName" placeholder="e.g. interview_owner.txt"></div><div class="field" style="flex:1;min-width:120px"><label for="pasteKind">Type</label><select id="pasteKind">${Object.entries(KNAME).filter(([k])=>k!=="figjam").map(([k,n])=>`<option value="${k}">${n}</option>`).join("")}</select></div></div><div class="field"><label for="pasteTA">Text</label><textarea id="pasteTA" rows="10" placeholder="Interview notes, a transcript, survey answers…"></textarea></div>`,[["Cancel","text",()=>{}],["Add artifact","filled",()=>{const v=$("#pasteTA").value.trim();if(!v)return;const nm=$("#pasteName").value.trim()||`pasted_notes_${S.sources.length+1}.txt`;addSource(nm,v,$("#pasteKind").value);afterSourcesAdded(1,nm)}]]);
 
-/* ============================ REFERENCE ============================ */
-const PH={typeS:"#f1ede4",ceramic:"linear-gradient(135deg,#6b7f8f,#3e5a6e 60%,#2b3f4d)",table:"radial-gradient(circle at 30% 40%,#c99a63 0 14%,transparent 15%),radial-gradient(circle at 65% 60%,#8a4a3a 0 16%,transparent 17%),radial-gradient(circle at 70% 25%,#6d8a4a 0 11%,transparent 12%),#e9e2d6",text:"#ece9e2",board:"linear-gradient(#2b2b2b,#1f1f1f)",glaze:"radial-gradient(circle at 40% 40%,#9fc3b5,#5f8f82 50%,#3e6b60)",gold:"repeating-linear-gradient(45deg,#c9a227 0 6px,#8c6d12 6px 12px)",ai:"linear-gradient(135deg,#d9d6cf,#bfbbb2)"};
-function tileFlag(t){return false}
-function renderReference(){
-  const f=S.refFilter;const list=S.tiles.filter(t=>f==="all"||t.type===f);
-  $("#tiles").innerHTML=list.map(t=>{const fl=tileFlag(t);return`<div class="tile ${fl?"flag":""} ${S.sel?.kind==="tile"&&S.sel.id===t.id?"sel":""}" data-tile="${t.id}" tabindex="0" style="position:relative"><button class="btn tonal sm rm" data-rmtile="${t.id}" aria-label="Remove ${esc(t.title)}"><span class="ms">delete</span>Remove</button>
-    <div class="img" style="${t.img||t.imgk||t.colors?"":"background:"+(PH[t.ph]||PH.ai)}">${t.img||t.imgk?`<img src="${t.img||IMG[t.imgk]}" alt="${esc(t.title)}">`:t.colors?`<div class="pal">${t.colors.map(c=>`<i style="background:${esc(c)}"></i>`).join("")}</div>`:t.ph==="text"?`<span class="mono" style="padding:var(--sp-3)">${esc(t.title)}</span>`:t.ph==="board"?`<span style="font-family:Fraunces,serif;font-style:italic;color:#eee;font-size:16px">khao soi · som tam · greens</span>`:t.ph==="typeS"?`<span style="font-family:Fraunces,Georgia,serif;font-size:26px;color:#222">Mali's Table</span>`:""}</div>
-    <div class="cap"><div class="row"><span class="badge ${t.type==="palette"?"p":t.type==="vibe"?"t":""}">${t.type}</span><span class="badge">${t.kind==="packet"?"from research":"uploaded"}</span>${fl?'<span class="badge e">flagged</span>':""}<span class="spacer"></span><button class="x" data-dtile="${t.id}" aria-label="Remove"><span class="ms" style="font-size:16px">close</span></button></div>
-      <input class="inl" value="${esc(t.title)}" data-tt="${t.id}" aria-label="Title" style="font-weight:500">
-      <div class="body-s"><span class="osv">Borrow:</span> <input class="inl" style="display:inline;width:auto;max-width:72%" value="${esc(t.borrow)}" data-tb="${t.id}" aria-label="Borrow"></div>
-      <div class="body-s osv">Why: ${esc(t.why)}</div></div></div>`}).join("")+`<div class="tile add" id="addTile"><span class="ms" style="font-size:28px">add_photo_alternate</span><span>Add reference</span></div>`;
-  $$("[data-tile]").forEach(el=>el.addEventListener("click",e=>{if(e.target.closest("input,button"))return;select({kind:"tile",id:el.dataset.tile});renderReference()}));
-  $$("[data-dtile],[data-rmtile]").forEach(b=>b.onclick=e=>{e.stopPropagation();removeTile(b.dataset.dtile||b.dataset.rmtile)});
-  $$("[data-tt]").forEach(i=>i.onchange=()=>{S.tiles.find(t=>t.id===i.dataset.tt).title=i.value;save();renderReference()});
-  $$("[data-tb]").forEach(i=>i.onchange=()=>{S.tiles.find(t=>t.id===i.dataset.tb).borrow=i.value;save();renderReference()});
-  $("#addTile").onclick=()=>$("#refFile").click();
-  const n=k=>S.tiles.filter(t=>t.type===k).length;$("#shelfSum").innerHTML=`<div class="body-m">${S.tiles.length} references · ${n("palette")} palettes · ${n("type")} type · ${n("vibe")} vibes · ${n("site")} designs</div><div class="col" style="margin-top:var(--sp-2);gap:0">${S.tiles.map(t=>`<div class="shelfrow">${t.colors?`<span class="sw4" style="background:linear-gradient(90deg,${t.colors.join(",")})"></span>`:t.img||t.imgk?`<img src="${t.img||IMG[t.imgk]}" alt="">`:`<span class="sw4" style="background:var(--surface-container-highest)"></span>`}<span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(t.title)}</span><button class="x" data-rmtile="${t.id}" aria-label="Remove ${esc(t.title)}"><span class="ms" style="font-size:18px">delete</span></button></div>`).join("")||'<div class="note">The shelf is empty. Add references from Trending or upload them here.</div>'}</div>${S.tiles.length?`<button class="btn text sm" id="clearShelf" style="margin-top:var(--sp-2)"><span class="ms">delete_sweep</span>Remove all</button>`:""}`;
-  $$("#shelfSum [data-rmtile]").forEach(b=>b.onclick=()=>removeTile(b.dataset.rmtile));
-  $("#clearShelf")&&($("#clearShelf").onclick=()=>dialog(`<span class="headline-s">Remove all ${S.tiles.length} references?</span><div class="body-m">The design system won't draw on them anymore. This can't be undone.</div>`,[["Cancel","text",()=>{}],["Remove all","filled",()=>{snapshot("cleared shelf");S.tiles=[];save();renderReference();toast("Shelf cleared")}]]));
-  $$("#refFilters [data-f]").forEach(b=>{b.classList.toggle("on",b.dataset.f===f);b.onclick=()=>{S.refFilter=b.dataset.f;renderReference()}});
-}
-$("#pickRef").onclick=()=>$("#refFile").click();$("#refFile").onchange=e=>addRefFiles(e.target.files);dragDrop($("#dropRef"),addRefFiles);
+/* ============================ REFERENCES ============================ */
 let lastRemoved=null;
-function removeTile(id){const i=S.tiles.findIndex(t=>t.id===id);if(i<0)return;lastRemoved={tile:S.tiles[i],i};S.tiles.splice(i,1);if(S.sel?.id===id)S.sel=null;snapshot("removed reference");save();renderReference();if(typeof renderTrending==="function"&&S.view==="trending")renderTrending();undoToast(`Removed “${lastRemoved.tile.title.slice(0,40)}”`,()=>{if(!lastRemoved)return;S.tiles.splice(lastRemoved.i,0,lastRemoved.tile);lastRemoved=null;save();renderReference()})}
+function removeTile(id){const i=S.tiles.findIndex(t=>t.id===id);if(i<0)return;lastRemoved={tile:S.tiles[i],i};S.tiles.splice(i,1);if(S.sel?.id===id)S.sel=null;snapshot("removed reference");save();renderInspiration();undoToast(`Removed “${lastRemoved.tile.title.slice(0,40)}”`,()=>{if(!lastRemoved)return;S.tiles.splice(lastRemoved.i,0,lastRemoved.tile);lastRemoved=null;save();renderInspiration()})}
 function undoToast(msg,fn){const t=$("#toast");t.innerHTML=`${esc(msg)} <button class="btn text sm" id="toastUndo" style="color:var(--inverse-on-surface);margin-left:var(--sp-2);pointer-events:auto">Undo</button>`;t.style.pointerEvents="auto";t.classList.add("on");$("#toastUndo").onclick=()=>{fn();t.classList.remove("on");t.style.pointerEvents="none"};clearTimeout(toast.t);toast.t=setTimeout(()=>{t.classList.remove("on");t.style.pointerEvents="none"},5000)}
-function addRefFiles(files){[...files].forEach(f=>{if(!f.type.startsWith("image/"))return;const rd=new FileReader();rd.onload=async()=>{const pid=currentPid();const id=uid("r");const key="tile:"+id;const stored=await rememberImage(key,rd.result);if(!stillOnProject(pid)){imgDel(key).catch(()=>{});return}S.tiles.push({id,type:"site",kind:"yours",title:f.name.replace(/\.[^.]+$/,""),borrow:"(say what to borrow)",why:"uploaded",img:stored,imgKey:key});save();renderReference();toast("Reference added")};rd.readAsDataURL(f)})}
-$("#palForm").onsubmit=e=>{e.preventDefault();const cs=($("#palInput").value.match(/#[0-9a-f]{3,6}/gi)||[]);if(!cs.length){toast("Enter hex colors like #4F6F8F");return}S.tiles.push({id:uid("r"),type:"palette",kind:"yours",title:"Palette "+cs.join(" "),borrow:"colors",why:"uploaded scheme",colors:cs});$("#palInput").value="";save();renderReference()};
-$("#quoteForm").onsubmit=e=>{e.preventDefault();const v=$("#quoteInput").value.trim();if(!v)return;S.tiles.push({id:uid("r"),type:"vibe",kind:"yours",title:v,borrow:"tone of voice",why:"vibe note",ph:"text"});$("#quoteInput").value="";save();renderReference()};
-$("#buildSysBtn").onclick=()=>{if(!S.tokens)S.tokens=defaultTokens();S.sysBuilt=true;snapshot("design system drafted");save();go("system");toast("Design system drafted from research + shelf")};

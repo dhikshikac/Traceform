@@ -33,7 +33,6 @@ const DEC_NAME={"color.ground":"Background","color.accent":"Accent","color.heat"
   "space.scale":"Spacing scale","shape.radius":"Corner radius","imagery":"Photography","motif":"Motifs & icons",
   "comp.dishCard":"Item card","comp.cta":"Primary action","comp.heat":"Status indicator"};
 const SEC_NAME={base:"Start from a base",color:"Color",type:"Text styles",space:"Spacing & shape",imagery:"Imagery & motif",components:"Components"};
-const SEC_ICON={imagery:"image",motif:"interests",components:"widgets"};
 const decName=t=>DEC_NAME[t.k]||t.k;
 /* research a decision cites: c# insight cards, s# sources, r# references, p# principles */
 function citeInfo(code){
@@ -54,7 +53,6 @@ function origin(t){
 function typical(t){const top=[...t.prev].sort((a,b)=>b[1]-a[1])[0];const me=prevFor(t);
   if(top&&me[0]===top[0])return{label:"Most common AI choice",cls:"e",pct:me[1],top};
   return me[1]>40?{label:`Fairly common · ${me[1]}%`,cls:"w",pct:me[1],top}:{label:`Distinct · ${me[1]}% of AI sites`,cls:"ok",pct:me[1],top}}
-function needsLook(t){return typical(t).cls==="e"||!cites(t.why).length}
 function keepLocked(old){(old||[]).filter(t=>t.locked).forEach(o=>{const i=S.tokens.findIndex(t=>t.k===o.k);if(i>=0)S.tokens[i]=o})}
 function wireCites(root){$$("[data-cite]",root).forEach(b=>b.onclick=e=>{e.preventDefault();e.stopPropagation();citeInfo(b.dataset.cite)?.open()})}
 /* Inspectable parts of the live homepage. Each part is bound to the shared decisions it uses,
@@ -147,6 +145,9 @@ function syncSysDrafts(){if(sysDraftOwner!==S){sysDraftOwner=S;sysDrafts={}}}
 function sysDirty(t){const d=sysDrafts[t.k];return!!d&&(d.v!==t.v||d.why!==(t.why||"")||d.not!==(t.not||""))}
 function sysSecToks(sec){return S.tokens.filter(t=>t.sec===sec)}
 function sysPickToks(p,sec){return p.tok.filter(k=>{const t=T(k);return t&&t.sec===sec})}
+/* One header for every stage page: the title (title-l), one line under it, and any
+   actions on the right. The AI banner always sits directly below it. */
+function pageHead(title,sub,actions=""){return`<div class="pane-hd page-hd"><div class="page-hd-t"><h1 class="title-l">${title}</h1>${sub?`<p class="body-s osv">${sub}</p>`:""}</div>${actions}</div>`}
 function renderSystem(){
   if(!S.tokens)S.tokens=defaultTokens();ensureTokenFonts();
   syncSysDrafts();
@@ -156,7 +157,7 @@ function renderSystem(){
   $$("#secnav button").forEach(b=>b.classList.toggle("on",b.dataset.s===sec));
   if(sec==="base"){renderBaseSystem();return}
   const c=$("#sysCenter"),toks=sysSecToks(sec),name=SEC_NAME[sec];
-  c.innerHTML=`<div class="pane-hd"><div><span class="title-l">${name}</span><div class="body-s osv">Select an element to edit its style. Highlighted elements share the same setting.</div></div></div>
+  c.innerHTML=`${pageHead(name,view==="preview"?"Select an element to edit its style. Highlighted elements share the same setting.":"Select a setting to edit it. Every one says why it was chosen.")}
   <div class="row"><div class="seg" role="group" aria-label="System view"><button data-sysview="preview" class="${view==="preview"?"on":""}" aria-pressed="${view==="preview"}">Preview</button><button data-sysview="tokens" class="${view==="tokens"?"on":""}" aria-pressed="${view==="tokens"}">Tokens</button></div></div>
   ${view==="preview"?sysPreviewHTML():specSheet(sec)}`;
   $$("[data-sysview]",c).forEach(b=>b.onclick=()=>{S.sysView=b.dataset.sysview;save();renderSystem()});
@@ -312,10 +313,7 @@ function wireUserImgs(c){S.userImgs=S.userImgs||[];
     catch(e){if(stillOnProject(pid)){toast("Couldn't write the note ("+(e.code||"error")+")");renderSystem()}}});
 }
 function userImg(ref){if(!ref||!String(ref).startsWith("user:"))return null;const u=(S.userImgs||[])[+String(ref).slice(5)];return u?.src||null}
-/* ============================ TRENDING ============================ */
-// Each example is decomposed into PARTS with a typicality % (how often AI-generated restaurant sites make the same choice).
-const PARTS=["hero","nav","cta","palette","type","sections"];
-const PART_LABEL={hero:"Hero",nav:"Navigation",cta:"Primary action",palette:"Palette",type:"Type",sections:"Sections"};
+/* Example references for Mali's Table, listed under Explore on the Inspiration page. */
 const TREND={
   similar:[
     {id:"sim1",title:"Nong's — family-run Lao kitchen, Minneapolis",tags:["family-run","overhead","menu-first"],note:"Overhead table photography, story in one line, menu leads the nav. Closest to Mali's brief.",
@@ -351,66 +349,6 @@ const TREND={
       parts:{hero:["pattern banner + tagline",44,null,null],nav:["Home · Menu · Gallery · Contact",79,null,null],cta:["“Order Now”, centered, pill",74,null,null],palette:["cream + gold + chili",61,null,null],type:["classic serif",64,null,null],sections:["hero · dishes · gallery · about",72,null,null]}}
   ]
 };
-const SNIPPETS=[
-  {id:"sn1",title:"Heat scale as pips",pct:22,where:"dish cards, menu rows",tok:"comp.heat",val:"three pips in color.heat",code:"<span class=\"heat\" aria-label=\"medium\">●●○ <small>medium</small></span>",prev:()=>`<span style="color:${tv("color.heat")};font-size:20px;letter-spacing:2px">●●○</span><span class="body-s" style="margin-left:var(--sp-2)">medium</span>`},
-  {id:"sn2",title:"Story strip, one line",pct:24,where:"under the dishes, instead of an About block",tok:"comp.storyStrip",val:"one muted line",code:"<p class=\"story\">Why we make it: this is our version of Thai food, not Thailand's.</p>",prev:()=>`<div style="background:color-mix(in srgb,${tv("color.ink")} 6%,transparent);border-radius:4px;padding:8px 10px;font-size:12px;width:100%">Why we make it: this is our version of Thai food, not Thailand's.</div>`},
-  {id:"sn3",title:"“Order for the table” bundle",pct:7,where:"order page",tok:"comp.bundle",val:"host-suggested bundle with a quote",code:"<section class=\"bundle\"><q>For four, I'd do khao soi, som tam and the greens.</q><button>Add the table</button></section>",prev:()=>`<div style="font-size:12px;display:flex;flex-direction:column;gap:var(--sp-2)"><i style="opacity:.8">“For four, I'd do khao soi, som tam and the greens.” — Mali</i><span style="background:${tv("color.accent")};color:#fff;padding:4px 10px;border-radius:4px;width:max-content">Add the table</span></div>`},
-  {id:"sn4",title:"Menu grouped by how it's eaten",pct:9,where:"menu page",tok:"comp.tabs",val:"To share · To pound · From the north · Sweet",code:"<nav class=\"groups\"><a>To share</a><a>To pound</a><a>From the north</a><a>Sweet</a></nav>",prev:()=>`<div style="display:flex;gap:var(--sp-3);font-size:12px;border-bottom:1px solid #ccc;padding-bottom:var(--sp-1)"><b style="box-shadow:inset 0 -2px 0 ${tv("color.accent")}">To share</b><span>To pound</span><span>From the north</span><span>Sweet</span></div>`},
-  {id:"sn5",title:"Menu board as hero",pct:3,where:"story page (not home)",tok:"imagery.hero.board",val:"hand-lettered board, no photo",code:"<header class=\"board\"><h1>today: khao soi · som tam · greens</h1></header>",prev:()=>`<div style="background:#1f1f1f;color:#eee;border-radius:6px;padding:var(--sp-3) var(--sp-4);font-family:'Patrick Hand',cursive;font-size:16px;width:100%">today: khao soi · som tam · greens</div>`},
-  {id:"sn6",title:"Visible research gap",pct:1,where:"anywhere the packet is silent",tok:"comp.gap",val:"[ASK MALI] placeholder stays visible",code:"<div class=\"gap\">[ASK MALI] third signature dish</div>",prev:()=>`<div style="border:1px dashed #999;border-radius:4px;padding:var(--sp-2);font-size:12px;opacity:.75">[ASK MALI] third dish</div>`}
-];
-const ALL_TAGS=["family-run","overhead","hands","menu-first","story-led","photo-first","ordering","editorial","minimal","dark"];
-function myParts(){const hv=elState("hero").variant||"default";const heroP={default:["overhead, several plates, hands",6],crop:["tight crop on hands",5],hands:["one bowl, hands",9],after:["the table, after",2],board:["menu board",3],single:["single centered bowl",71]}[hv];const ctaT=(tv("comp.cta")||"").match(/“([^”]+)”/)?.[1]||"See the menu";const ctaP=EL.cta.prev.find(p=>p[0].includes(ctaT))?.[1]||10;return{hero:heroP,nav:["Menu · Order · Our story",41],cta:[`“${ctaT}”`,ctaP],palette:[`${tv("color.ground")} + ${tv("color.accent")}`,T("color.accent").prev.find(p=>p[0]===T("color.accent").mine)?.[1]||7],type:[tv("type.display")+" + "+tv("type.body"),T("type.display").prev.find(p=>p[0]===T("type.display").mine)?.[1]||27],sections:["hero · dishes · bundles · story",elState("bundles").hidden?21:62]}}
-function typicality(parts){const v=Object.values(parts).map(p=>p[1]);return Math.round(v.reduce((a,b)=>a+b,0)/v.length)}
-function ring(n){const col=n>50?"var(--error)":n>25?"var(--warn)":"var(--ok)";return`<div class="ring" style="background:conic-gradient(${col} ${n*3.6}deg,var(--surface-container-highest) 0);"><span style="background:var(--surface-container-lowest);width:42px;height:42px;border-radius:50%;display:grid;place-items:center">${n}%</span></div>`}
-function addTrendRef(id){const all=[...TREND.similar,...TREND.featured,...TREND.baseline];const x=all.find(y=>y.id===id);const sn=SNIPPETS.find(y=>y.id===id);
-  if(S.tiles.some(t=>t.from===id)){toast("Already on the reference shelf");return}
-  if(x){const base=TREND.baseline.includes(x);S.tiles.push({id:uid("r"),type:"site",kind:"yours",from:id,title:x.title,borrow:base?"nothing — kept as a counter-example":x.note,why:base?"Typical AI baseline, for comparison":"from Trending",imgk:x.o.img||"overhead"})}
-  else if(sn){S.tiles.push({id:uid("r"),type:"site",kind:"yours",from:id,title:"Snippet · "+sn.title,borrow:sn.val,why:`from Trending · ${sn.pct}% of AI sites`,imgk:{sn5:"board",sn3:"overhead"}[sn.id]||"khaosoi"})}
-  snapshot("added reference from Trending");save();renderReference();renderTrending();toast("Added to the reference shelf")}
-function onShelf(id){return S.tiles.some(t=>t.from===id)}
-function addPartRef(id,part){const all=[...TREND.similar,...TREND.featured,...TREND.baseline];const x=all.find(y=>y.id===id);if(!x)return;const key=id+":"+part;if(S.tiles.some(t=>t.from===key)){toast("Already on the shelf");return}
-  const p=x.parts[part];const base=TREND.baseline.includes(x);
-  const tile={id:uid("r"),kind:"yours",from:key,title:`${x.o.name} · ${PART_LABEL[part].toLowerCase()}`,borrow:base?"nothing — counter-example":p[0],why:`from Trending · ${p[1]}% of AI sites`};
-  if(part==="palette")Object.assign(tile,{type:"palette",colors:[x.o.bg,x.o.cta,x.o.card,x.o.fg]});
-  else if(part==="type")Object.assign(tile,{type:"type",ph:"typeS"});
-  else if(part==="hero")Object.assign(tile,{type:"site",imgk:x.o.img||"overhead"});
-  else Object.assign(tile,{type:"site",imgk:x.o.img||"overhead"});
-  S.tiles.push(tile);snapshot("added part reference");save();renderReference();renderTrendRail();toast(`Added ${PART_LABEL[part].toLowerCase()} as a reference`)}
-function renderTrending(){if(S.type&&S.type!=="restaurant"){$("#trendBody").innerHTML=notBuiltFor("trending");wireNotBuilt($("#trendBody"));$("#rail-trending").innerHTML="";return}
-  $$("#trendSeg button,#baselinePill").forEach(b=>b.classList.toggle("on",b.dataset.t===S.trend));
-  const f="all";
-  const body=$("#trendBody");
-  if(S.trend==="snippets"){body.innerHTML=`<div class="col">${SNIPPETS.map(s=>`<div class="snip ${S.sel?.kind==="trend"&&S.sel.id===s.id?"sel":""}" data-tr="${s.id}" tabindex="0"><div class="sp" style="${siteVars()};color:${tv("color.ink")};background:${tv("color.ground")}">${s.prev()}</div><div class="col"><div class="row"><span class="title-s">${esc(s.title)}</span><span class="badge ${s.pct>50?"e":"p"}">${s.pct}% of AI sites</span><span class="spacer"></span><button class="btn text sm" data-addref="${s.id}"><span class="ms">${onShelf(s.id)?"check":"bookmark_add"}</span>${onShelf(s.id)?"On shelf":"Add as reference"}</button><button class="btn tonal sm" data-usesnip="${s.id}">Use</button></div><div class="body-s osv">Where: ${esc(s.where)} · token: <span class="mono">${esc(s.tok)}</span></div><pre>${esc(s.code)}</pre></div></div>`).join("")}</div>`;
-    $$("[data-usesnip]").forEach(b=>b.onclick=e=>{e.stopPropagation();const s=SNIPPETS.find(x=>x.id===b.dataset.usesnip);const t=T(s.tok);if(t){setToken(s.tok,s.val,`snippet “${s.title}” from Trending`)}else{if(!S.tokens)S.tokens=defaultTokens();S.tokens.push({sec:"components",k:s.tok,type:"text",v:s.val,why:`snippet “${s.title}” from Trending`,not:"",prev:[[s.title,s.pct]],mine:s.title,edited:true});snapshot(`added ${s.tok}`);save()}if(s.id==="sn5")setEl("hero",{variant:"board"});if(s.id==="sn3")setEl("bundles",{hidden:false,caption:"host suggests"});toast(`Added ${s.tok} to the design system`)});
-    $$("[data-addref]",body).forEach(b=>b.onclick=e=>{e.stopPropagation();addTrendRef(b.dataset.addref)});
-    $$("[data-tr]").forEach(el=>el.onclick=e=>{if(e.target.closest("[data-addref],[data-usesnip]"))return;const same=S.sel?.kind==="trend"&&S.sel.id===el.dataset.tr;select(same?null:{kind:"trend",id:el.dataset.tr});renderTrending()});renderTrendRail();return}
-  if(S.trend==="baseline"){const x=TREND.baseline.find(y=>y.id===(S.sel?.kind==="trend"&&TREND.baseline.some(z=>z.id===S.sel.id)?S.sel.id:"b1"));
-    body.innerHTML=`<div class="row"><span class="body-s osv">What Claude Design or Figma Make return for “make a website for a Thai restaurant” with no research attached.</span></div><div class="row">${TREND.baseline.map(y=>`<button class="chip sm ${y.id===x.id?"on":""}" data-tr="${y.id}">${esc(y.o.name)}</button>`).join("")}<span class="spacer"></span><button class="btn ${onShelf(x.id)?"text":"tonal"} sm" data-addref="${x.id}"><span class="ms">${onShelf(x.id)?"check":"bookmark_add"}</span>${onShelf(x.id)?"On shelf":"Add as counter-example"}</button><span class="body-s osv">overall typicality</span>${ring(typicality(x.parts))}</div>
-      <div class="tshot" style="cursor:default"><div style="position:relative">${baselineHTML(x.id)}${[["hero","2%","30%"],["nav","40%","1%"],["cta","70%","46%"],["palette","2%","13%"],["sections","2%","60%"]].map(([k,l,t])=>`<div class="anno" style="left:${l};top:${t}"><b>${x.parts[k][1]}%</b>${esc(PART_LABEL[k])}: ${esc(x.parts[k][0])}</div>`).join("")}</div></div>
-`;
-    $$("[data-addref]",body).forEach(b=>b.onclick=e=>{e.stopPropagation();addTrendRef(b.dataset.addref)});
-    $$("[data-tr]").forEach(el=>el.onclick=e=>{if(e.target.closest("[data-addref],[data-usesnip]"))return;const same=S.sel?.kind==="trend"&&S.sel.id===el.dataset.tr;select(same?null:{kind:"trend",id:el.dataset.tr});renderTrending()});renderTrendRail();return}
-  let list=TREND[S.trend].filter(x=>f==="all"||x.tags.includes(f));list=[...list].sort((a,b)=>typicality(a.parts)-typicality(b.parts));
-  body.innerHTML=`<div class="gal">${list.map(x=>`<div class="tshot ${S.sel?.kind==="trend"&&S.sel.id===x.id?"sel":""}" data-tr="${x.id}" tabindex="0"><div class="thumb">${mock(x.o)}<button class="btn ${onShelf(x.id)?"tonal":"filled"} sm refbtn" data-addref="${x.id}" aria-label="Add ${esc(x.title)} as a reference"><span class="ms">${onShelf(x.id)?"check":"bookmark_add"}</span>${onShelf(x.id)?"On shelf":"Add as reference"}</button></div><div class="cap"><div class="row"><span class="title-s" style="flex:1;min-width:0">${esc(x.title)}</span><span class="badge ${typicality(x.parts)>50?"e":typicality(x.parts)>25?"w":"ok"}">${typicality(x.parts)}% typical</span></div><div class="body-s osv">${esc(x.note)}</div><div class="row">${x.tags.map(t=>`<span class="badge">${esc(t)}</span>`).join("")}</div></div></div>`).join("")||'<div class="note">Nothing here yet.</div>'}</div>`;
-  $$("[data-addref]",body).forEach(b=>b.onclick=e=>{e.stopPropagation();addTrendRef(b.dataset.addref)});
-  $$("[data-tr]").forEach(el=>el.onclick=e=>{if(e.target.closest("[data-addref],[data-usesnip]"))return;const same=S.sel?.kind==="trend"&&S.sel.id===el.dataset.tr;select(same?null:{kind:"trend",id:el.dataset.tr});renderTrending()});
-  renderTrendRail();
-}
-function renderTrendRail(){setTimeout(()=>$$("#rail-trending [data-closesel]").forEach(b=>b.onclick=clearSel),0);
-  const r=$("#rail-trending");
-  const all=[...TREND.similar,...TREND.featured,...TREND.baseline];const x=S.sel?.kind==="trend"?all.find(y=>y.id===S.sel.id):null;const isBase=x?TREND.baseline.includes(x):false;const sn=S.sel?.kind==="trend"?SNIPPETS.find(y=>y.id===S.sel.id):null;
-  const mine=myParts();
-  if(sn){r.innerHTML=`<div class="pane-hd"><span class="title-m" style="flex:1">${esc(sn.title)}</span><button class="icon-btn" data-closesel aria-label="Close"><span class="ms">close</span></button></div><div class="card outlined" style="${siteVars()};background:${tv("color.ground")};color:${tv("color.ink")}">${sn.prev()}</div><div class="body-m">${esc(sn.where)}</div><div class="kv"><span>Typicality</span><b>${sn.pct}% of AI sites</b></div><div class="kv"><span>Token</span><span class="mono">${esc(sn.tok)}</span></div><div class="kv"><span>Value</span><span>${esc(sn.val)}</span></div><div class="row"><button class="btn filled" id="useSnip"><span class="ms">add</span>Use this snippet</button><button class="btn tonal" id="snipRef"><span class="ms">bookmark_add</span>${onShelf(sn.id)?"On the shelf":"Add as reference"}</button></div>`;$("#useSnip").onclick=()=>$(`[data-usesnip="${sn.id}"]`)?.click();$("#snipRef").onclick=()=>addTrendRef(sn.id);return}
-  if(!x){r.innerHTML=`<div class="pane-hd"><span class="title-m">How to use Trending</span></div><div class="note">Your pages haven't been generated yet. Use this step to collect what you like before building the shelf: open an example to see how typical each part is in AI output, then add it to the reference shelf. Baselines can go on the shelf as counter-examples.</div><div class="rsec"><span>On the shelf from Trending</span><span>${S.tiles.filter(t=>t.from).length}</span></div>${S.tiles.filter(t=>t.from).map(t=>`<div class="rline">${esc(t.title)}</div>`).join("")||'<div class="note">Nothing yet.</div>'}`;return}
-  const isBase0=TREND.baseline.includes(x);
-  r.innerHTML=`<div class="pane-hd"><span class="title-m" style="flex:1;min-width:0">${esc(x.title)}</span><button class="icon-btn" data-closesel aria-label="Close"><span class="ms">close</span></button></div><div class="tshot" style="cursor:default"><div class="thumb">${isBase?`<div style="position:absolute;inset:0;overflow:hidden"><div style="width:300%;transform:scale(.3333);transform-origin:0 0">${baselineHTML(x.id)}</div></div>`:mock(x.o)}</div></div><div class="dist">${ring(typicality(x.parts))}<div class="body-s">${esc(x.note)}</div></div>
-  <div class="parts" style="margin-top:var(--sp-2)"><div class="h">part</div><div class="h">theirs</div><div class="h">%</div><div class="h"></div>${PARTS.map(k=>{const p=x.parts[k];const on=S.tiles.some(t=>t.from===x.id+":"+k);return`<div>${PART_LABEL[k]}</div><div class="body-s">${esc(p[0])}</div><div class="${p[1]>50?"bad-t":""}">${p[1]}</div><div><button class="btn text sm" data-partref="${k}" ${on?"disabled":""} aria-label="Add ${PART_LABEL[k]} as a reference">${on?"Added":"+ Ref"}</button></div>`}).join("")}</div>
-  ${isBase?`<div class="card err body-s">This is the baseline. Its parts aren't borrowable, but you can keep it on the shelf as a counter-example.</div>`:""}<div class="row" style="margin-top:var(--sp-2)"><button class="btn tonal sm" id="toShelf"><span class="ms">${onShelf(x.id)?"check":"bookmark_add"}</span>${onShelf(x.id)?"Whole site on the shelf":"Add whole site as reference"}</button><span class="body-s osv">or add single parts above</span></div>`;
-  $$("[data-borrow]",r).forEach(b=>b.onclick=()=>{const p=x.parts[b.dataset.borrow];if(p[2]==="imagery"){setToken("imagery",p[3],`borrowed from “${x.title}”`)}else setToken(p[2],p[3],`borrowed from “${x.title}”`);toast(`Borrowed ${PART_LABEL[b.dataset.borrow].toLowerCase()} · ${p[2]} updated`);renderTrending()});
-  $("#toShelf",r)&&($("#toShelf",r).onclick=()=>addTrendRef(x.id));$$("[data-partref]",r).forEach(b=>b.onclick=()=>addPartRef(x.id,b.dataset.partref));
-}
-$$("#trendSeg button,#baselinePill").forEach(b=>b.onclick=()=>{S.trend=b.dataset.t;select(null);save();renderTrending()});
 let previewVer=null;
 function verLabel(w){const m=String(w).match(/^element (\w+) (\{.*\})$/);if(!m)return w;let o={};try{o=JSON.parse(m[2])}catch{}const n=EL[m[1]]?.name||m[1];const parts=Object.entries(o).map(([k,v])=>k==="hidden"?(v?"removed":"restored"):k==="variant"?`→ ${v}`:k==="caption"?`copy → “${String(v).slice(0,28)}”`:k==="img"?(v?"image swapped":"image reset"):`${k} → ${v}`);return`${n} ${parts.join(", ")}`}
 // each history entry stores the state BEFORE its change; the state "at that point" (after the change) is the next entry, or current.
@@ -445,8 +383,6 @@ function patterns(){const p=[];const ground=tv("color.ground");const onPage=Obje
   if((W.items.list||[]).some(d=>d.heat)&&(elState("heat").variant||"pips")==="pips")p.push({lvl:"edge",t:"Heat pips rely on color alone; add a text label (“mild / medium / hot”) for color-blind users",id:"heat"});
   if(!(W.footer?.contact))p.push({lvl:"edge",t:"No contact details in the footer",id:"footer"});
   return p}
-function notBuiltFor(where){return`<div class="card" style="max-width:560px;margin:var(--sp-7) auto;text-align:center;display:flex;flex-direction:column;gap:var(--sp-3);align-items:center"><span class="ms" style="font-size:40px;color:var(--primary)">${where==="review"?"web":"trending_up"}</span><span class="title-l">${where==="review"?"No pages generated yet":"Examples coming for this project type"}</span><span class="body-m osv">${where==="review"?`Pages are generated from the design system once research, references and tokens are in place. In this prototype, page generation is built for restaurant projects; open Mali's Table to see a finished review.`:`This prototype's trending library covers restaurant sites. For a ${(PTYPES[S.type]||PTYPES.other).name.toLowerCase()}, add references by uploading them on the Inspiration page.`}</span><div class="row" style="justify-content:center"><button class="btn tonal" data-goview="inspiration">Go to Inspiration</button><button class="btn text" data-openmali>Open Mali's Table</button></div></div>`}
-function wireNotBuilt(root){$$("[data-goview]",root).forEach(b=>b.onclick=()=>go(b.dataset.goview));$$("[data-openmali]",root).forEach(b=>b.onclick=()=>openProject("p-mali"))}
 function renderReview(){syncEL();
   if(!S.tokens)S.tokens=defaultTokens();
   /* The page tabs duplicated the generated site's own navigation, so the site's
@@ -490,7 +426,7 @@ function renderReview(){syncEL();
     st.innerHTML=upgradeStateHTML();$("#dzUpgradeBtn",st)&&($("#dzUpgradeBtn",st).onclick=()=>upgradeToDesign(true));
     renderReviewRail();
     if(sample&&!dzUp()[S.pid])setTimeout(()=>upgradeToDesign(false),0);return}
-  st.innerHTML=`<div class="morph">${pageHTML()}</div>${photoCreditBar()}`;
+  st.innerHTML=`<div class="morph">${pageHTML()}</div>`;
   photoFill();
   axLegacyKey=legacyAuditDoc();axRun(axLegacyKey);
   /* The generated site's own navigation moves between pages. It sits inside an
@@ -506,10 +442,6 @@ function renderReview(){syncEL();
   renderReviewRail();
 }
 
-/* Photo credits. A photograph without its creator and licence is not traceable,
-   and most CC licences require the attribution be shown. */
-function photoCreditBar(){if(typeof photoCredits!=="function")return"";const c=photoCredits();if(!c.length)return"";
-  return`<div class="note" id="photoCredits" style="margin-top:var(--sp-2);font-size:12px">Photographs: ${c.map(p=>`<a href="${esc(p.source)}" target="_blank" rel="noopener">${esc(p.alt||"photo")}</a> by ${esc(p.creator)} (<a href="${esc(p.licenseUrl)}" target="_blank" rel="noopener">${esc(p.license)}</a>)`).join(" · ")} · via ${esc(c[0].provider)}</div>`}
 /* Resolve any photo subjects the current site refers to but hasn't looked up yet. */
 var photoFilling=false;
 function photoFill(){if(photoFilling||typeof photoResolveAll!=="function")return;
@@ -665,25 +597,12 @@ function offlineEdit(text,scope){const t=text.toLowerCase();const cw={green:"#4F
 function dialog(html,btns){const d=document.createElement("div");d.className="dialog";d.innerHTML=`<div class="box">${html}<div class="row" style="justify-content:flex-end">${btns.map((b,i)=>`<button class="btn ${b[1]}" data-db="${i}">${esc(b[0])}</button>`).join("")}</div></div>`;document.body.appendChild(d);$$("[data-db]",d).forEach(b=>b.onclick=()=>{btns[+b.dataset.db][2]();d.remove()});d.onclick=e=>{if(e.target===d)d.remove()}}
 $("#exportBtn").onclick=e=>{e.stopPropagation();$("#exportMenu").hidden=!$("#exportMenu").hidden};document.addEventListener("click",()=>{$("#exportMenu").hidden=true});
 $$("#exportMenu button").forEach(b=>b.onclick=()=>exportX(b.dataset.x));
-function exportX(kind){let text="",label="";if(typeof syncEL==="function")syncEL();const toks=S.tokens||defaultTokens();
-  if(kind==="tokens-json"){text=JSON.stringify(Object.fromEntries(toks.map(t=>[t.k,{value:t.v,why:t.why,not:t.not}])),null,2);label="tokens.json"}
-  if(kind==="tokens-css"){text=":root {\n"+toks.map(t=>`  --${t.k.replace(/\./g,"-")}: ${/^#/.test(t.v)?t.v:JSON.stringify(t.v)}; /* ${t.why} — not: ${t.not} */`).join("\n")+"\n}";label="tokens.css"}
-  if(kind==="figma"){text=JSON.stringify({collections:[{name:"Traceform",modes:["default"],variables:toks.map(t=>({name:t.k.replace(/\./g,"/"),type:t.type==="color"?"COLOR":"STRING",value:t.v,description:`${t.why} | NOT: ${t.not}`}))}],frames:(typeof dzPages==="function"&&dzPages().length?dzPages().map(p=>p.label):Object.values((site()||{}).pages||{}).filter(Boolean).slice(0,5)).filter(Boolean).map(p=>({name:`${S.project} / ${p}`,receipts:Object.entries(EL).filter(([i,e])=>e.page==="*"||e.page===p.toLowerCase()).map(([i,e])=>({layer:e.name,receipt:e.receipt||"AI decided",typicality:e.prev.find(x=>x[0]===e.mine)?.[1]||null}))}))},null,2);label="figma-push.json (variables + frames with receipts on layers)"}
-  if(kind==="gaps"){const gaps=Object.entries(EL).flatMap(([id,e])=>(e.gaps||[]).map(g=>`- ${g}  (${e.name})`));text=`# Follow-up interview guide · ${S.project}\n\nOpen gaps:\n${gaps.join("\n")}\n\nRejected AI assumptions:\n${S.assume.filter(a=>a.rej).map(a=>"- "+a.label).join("\n")}\n\nDivergent themes to resolve:\n${S.themes.filter(t=>t.mode==="divergent").map(t=>"- "+t.name+": "+t.cards.map(c=>c.text).join("; ")).join("\n")}`;label="interview-guide.md"}
-  if(kind==="receipts"){text=`# Receipts · ${S.project}\n\n`+Object.entries(EL).map(([id,e])=>`## ${e.pin}. ${e.name}${elState(id).hidden?" (removed)":""}\n${e.receipt||"_AI decided — no research_"}\nTypicality: ${e.prev.map(p=>`${p[0]} ${p[1]}%`).join(", ")} · yours: ${e.mine}`).join("\n\n")+`\n\n## Versions\n`+S.history.map(l=>`- ${new Date(l.t).toLocaleTimeString()} ${l.what}`).join("\n");label="receipts.md"}
-  /* A designed page has its own sections; exporting the old fixed element list
-     would describe a page nobody is looking at. */
-  const dz=S.design&&S.design.html?S.design:null;
-  if(dz&&kind==="receipts"){text=`# Receipts · ${S.project}\n\n`+(dz.sections||[]).map((s,i)=>{const u=sectionUses(s);return`## ${i+1}. ${s.name}\n${s.receipt?receiptText(s):"_AI decided — no research_"}`+(u.cards.length?`\nResearch: ${u.cards.map(c=>c.text).join(" | ")}`:"")+(u.refs.length?`\nInspiration: ${u.refs.map(t=>t.title).join(" | ")}`:"")+(u.tokens.length?`\nDesign system: ${u.tokens.map(t=>`${t.k} = ${t.v}`).join(" | ")}`:"")}).join("\n\n")}
-  if(dz&&kind==="gaps"){const gaps=(dz.sections||[]).flatMap(s=>(s.gaps||[]).map(g=>`- ${g}  (${s.name})`));text=`# Follow-up interview guide · ${S.project}\n\nOpen gaps:\n${gaps.join("\n")||"- none recorded"}\n\nRejected AI assumptions:\n${S.assume.filter(a=>a.rej).map(a=>"- "+a.label).join("\n")}`}
-  if(kind==="credits"){const c=typeof photoCredits==="function"?photoCredits():[];text=`# Photo credits \u00b7 ${S.project}\n\n`+(c.length?c.map(p=>`- **${p.alt||p.q}** \u2014 ${p.creator}, ${p.license}\n  ${p.source}`).join("\n"):"_No stock photographs in this site yet._");label="photo-credits.md"}
-  if(kind==="reset"){if(S.pid!=="p-mali"){toast("Reset only applies to the Mali's Table demo");return}localStorage.removeItem("of-m3-v2");S={...SEED(),pid:"p-mali",type:"restaurant"};save();renderAll();toast("Reset");return}
-  dialog(`<span class="headline-s">${esc(label)}</span><div class="field"><textarea rows="14" readonly style="font-family:var(--mono);font-size:12px">${esc(text)}</textarea></div><div class="note">Downloads are blocked inside the viewer; copy and paste into a file, Figma's variable import, or your repo. “Push to Figma” would send this payload through the plugin.</div>`,[["Close","text",()=>{}],["Copy","filled",async()=>{try{await navigator.clipboard.writeText(text);toast("Copied")}catch{toast("Select the text and copy")}}]])}
+/* exportX and every export live in 78-export.js. */
 $("#themeBtn").onclick=()=>{const cur=document.documentElement.getAttribute("data-theme");const dark=cur?cur==="dark":matchMedia("(prefers-color-scheme: dark)").matches;document.documentElement.setAttribute("data-theme",dark?"light":"dark");$("#themeBtn .ms").textContent=dark?"dark_mode":"light_mode"};
 function select(s){S.sel=s;save()}
 function clearSel(){if(!S.sel)return;S.sel=null;save();const v=S.view;if(v==="research"){renderResearch()}else if(v==="inspiration")renderInspiration();else if(v==="system")renderSystem();else if(v==="review")renderReview()}
-const ITEM_SEL="[data-tr],[data-c],[data-src],[data-tile],[data-tok],.el,.pop,button,a,input,textarea,select,label,[role=button],.snip,.tshot,.sheet .pick,.dialog,.menu,#rail-trending,#rail-reference,#rail-system,#rail-review,#rail-research";
-document.addEventListener("click",e=>{if(!e.target.closest("main")||e.target.closest(ITEM_SEL))return;if(e.target.closest(".pane.center,.stage,#trendBody,#v-trending .pane"))clearSel()});
+const ITEM_SEL="[data-tr],[data-c],[data-src],[data-tile],[data-tok],.el,.pop,button,a,input,textarea,select,label,[role=button],.sheet .pick,.dialog,.menu,#rail-system,#rail-review,#rail-research";
+document.addEventListener("click",e=>{if(!e.target.closest("main")||e.target.closest(ITEM_SEL))return;if(e.target.closest(".pane.center,.stage"))clearSel()});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!document.querySelector(".dialog"))clearSel()});
 function go(v){S.view=v;$$(".view").forEach(x=>x.classList.toggle("on",x.id==="v-"+v));$$(".navrail .dest").forEach(b=>b.classList.toggle("on",b.dataset.v===v));save();renderAll();try{if(location.hash.replace("#","")!==v)history.replaceState(null,"","#"+v)}catch{}}
 $$(".navrail .dest").forEach(b=>b.onclick=()=>go(b.dataset.v));
