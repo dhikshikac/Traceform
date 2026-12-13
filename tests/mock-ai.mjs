@@ -6,6 +6,23 @@
 import http from "node:http";
 const PORT = Number(process.env.MOCK_PORT || 5174);
 http.createServer(async (req, res) => {
+  // A fake Are.na: two image blocks for any search, and a tiny picture for their thumbnails.
+  if (req.url.startsWith("/v3/search")) {
+    const q = new URL(req.url, "http://x").searchParams.get("query") || "";
+    const img = id => ({ src: `http://localhost:${PORT}/img/${id}.png`, medium: { src: `http://localhost:${PORT}/img/${id}.png` }, width: 4, height: 3 });
+    res.writeHead(200, { "content-type": "application/json" });
+    const id = 100 + (q.length % 50) * 10;
+    return res.end(JSON.stringify({ data: [
+      { id, type: "Image", title: `Mock board: ${q}`, description: { plain: "A hand-painted farm stand sign" }, image: img(id), source: { url: "https://example.com/stand" }, user: { name: "Mock Curator" } },
+      { id: id + 1, type: "Image", title: "IMG_2041.jpg", description: { plain: "" }, image: img(id + 1), user: { slug: "mock-curator" } }] }));
+  }
+  if (req.url.startsWith("/v3/channels/mock-board")) {
+    res.writeHead(200, { "content-type": "application/json" });
+    if (!req.url.includes("/contents")) return res.end(JSON.stringify({ title: "Mock Board", owner: { name: "Board Owner", slug: "board-owner" } }));
+    return res.end(JSON.stringify({ data: [300, 301, 302].map(id => ({ id, type: "Image", title: `Board pick ${id}`, image: { src: `http://localhost:${PORT}/img/${id}.png` }, user: { name: "Board Owner" } })).concat([{ id: 303, type: "Text", title: "A note" }]) }));
+  }
+  if (req.url.startsWith("/v3/channels/")) { res.writeHead(404, { "content-type": "application/json" }); return res.end("{}"); }
+  if (req.url.startsWith("/img/")) { res.writeHead(200, { "content-type": "image/png" }); return res.end(Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64")); }
   let body = ""; for await (const c of req) body += c;
   const j = JSON.parse(body || "{}");
   const msgs = j.messages || [];
@@ -13,6 +30,8 @@ http.createServer(async (req, res) => {
   const userText = typeof lastUser?.content === "string" ? lastUser.content : (lastUser?.content || []).map(p => p.text || "").join(" ");
   const usedTool = msgs.some(m => m.role === "tool");
   let message;
+  // The directions answer comes slowly, so the test can reach Review while it is still drafting.
+  if (/visual directions/.test(userText)) await new Promise(r => setTimeout(r, 1500));
   if (j.response_format?.type === "json_object" || /JSON only/.test(userText)) {
     message = { role: "assistant", content: JSON.stringify(mockJSON(userText)) };
   } else if (j.tools?.length && !usedTool) {
@@ -49,6 +68,10 @@ function mockJSON(p) {
       record: { name: "Hero", receipt: "Shorter headline <- designer's call", uses: { cards: [], refs: [], tokens: ["type.display"] }, gaps: [], typical: [["long headline", 60], ["short headline", 30]], mine: "short headline" }
     };
   }
+  if (/Are\.na search queries/.test(p)) return { queries: ["farm stand sign", "seed packets"] };
+  // The hidden art-direction step: three directions, then scores that make B the pick.
+  if (/decide the art direction/.test(p)) return { usual: "Mock usual page: hero, three cards, testimonials.", directions: ["A", "B", "C"].map(x => ({ name: `Mock concept ${x}`, idea: `Mock idea ${x}.`, signature: `Mock signature ${x}`, sections: ["Farm of the week", "Order by pickup day"], type: "Mock type", imagery: "Mock imagery", rests_on: [], leaves: "Mock leaves" })) };
+  if (/Score each direction/.test(p)) return { scores: [{ evidence: 3, distance: 2, fit: 5 }, { evidence: 5, distance: 4, fit: 4 }, { evidence: 5, distance: 5, fit: 1 }] };
   // The designed home page. It cites the first insight card by its real id, and
   // deliberately writes one colour and one font from outside the design system
   // so the test can see them corrected.

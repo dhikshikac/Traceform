@@ -5,7 +5,7 @@ import { chromium } from "playwright";
 
 const PORT = 5197, MOCK = 5196;
 const mock = spawn(process.execPath, ["tests/mock-ai.mjs"], { env: { ...process.env, MOCK_PORT: String(MOCK) }, stdio: "ignore" });
-const server = spawn(process.execPath, ["server/server.mjs"], { env: { ...process.env, PORT: String(PORT), AI_PROVIDER: "openai", OPENAI_BASE_URL: `http://localhost:${MOCK}/v1` }, stdio: "ignore" });
+const server = spawn(process.execPath, ["server/server.mjs"], { env: { ...process.env, PORT: String(PORT), AI_PROVIDER: "openai", OPENAI_BASE_URL: `http://localhost:${MOCK}/v1`, ARENA_TOKEN: "test", ARENA_API_URL: `http://localhost:${MOCK}/v3/search` }, stdio: "ignore" });
 await new Promise(r => setTimeout(r, 900));
 const errors = [], fail = m => { throw new Error(m); };
 const browser = await chromium.launch();
@@ -31,11 +31,19 @@ try {
   for (const want of ["PROJECT TYPE: Web or desktop application", "WHO IT'S FOR: members over 60", "DESIGNER'S CONTEXT: Members over 60"])
     if (!first.includes(want)) fail("prompt is missing: " + want);
   console.log("✓ project type and context are in the AI prompt");
-  // Opening Review builds every stage it rests on, in order, then designs the page.
+  // Opening Review builds every stage it rests on, in order, then designs the page,
+  // even when the designer passes through Inspiration while its directions are drafting.
+  await page.click('.navrail [data-v="inspiration"]');
+  await page.waitForFunction(() => gen().busy === "inspiration", null, { timeout: 5000 });
   await page.click('.navrail [data-v="review"]');
   const frameText = sel => page.evaluate(s => document.querySelector("#designFrame")?.contentDocument?.querySelector(s)?.textContent || "", sel);
   await page.waitForFunction(() => document.querySelector("#designFrame")?.contentDocument?.querySelector(".pg h1")?.textContent === "Mock site headline", null, { timeout: 30000 });
   console.log("✓ inspiration, system and the home page generated");
+  // The art direction is picked without asking: B scores best, C is dropped for getting in people's way.
+  if (await page.evaluate(() => S.design.concept && S.design.concept.name) !== "Mock concept B") fail("the art direction was not picked from its scores");
+  if (!prompts.some(p => p.includes("WHAT TO MAKE") && p.includes("ART DIRECTION") && p.includes("Mock signature B"))) fail("the page was not designed from its art direction");
+  if (prompts.some(p => p.includes("WHAT TO MAKE") && /a short value strip|how-it-works row/.test(p))) fail("the page prompt still lists the usual sections");
+  console.log("✓ the page is designed from a hidden art direction, not a list of the usual sections");
   const accent = await page.evaluate(() => S.tokens.find(t => t.k === "color.accent").v);
   if (accent !== "#2F5D50") fail("system tokens not applied: " + accent);
   if (!(await page.evaluate(() => S.directions?.length === 3))) fail("directions missing");
@@ -55,6 +63,20 @@ try {
   await page.evaluate(() => { S.tokens = sysDraft(); save(); renderSystem(); });
   if (await page.evaluate(() => tv("color.accent")) !== "#2F5D50") fail("the generated draft was not kept");
   console.log("✓ the design system page shows no seeded Mali content, and estimates are not invented");
+  // Light mode first: a dark ground the designer never asked for is lifted to a pale tint.
+  const lightFirst = await page.evaluate(() => {
+    const keep = JSON.stringify(S.tokens), r = {};
+    applySystem({ tokens: [{ k: "color.ground", v: "#14181C", why: "night shifts" }, { k: "color.ink", v: "#F2F2F2", why: "x" }] });
+    r.lifted = !isDarkHex(tv("color.ground")) && isDarkHex(tv("color.ink"));
+    r.asked = designerWantsDark({ ...S, brief: "", project: "x", tiles: [{ whole: true, title: "Moody bar", mock: { bg: "#101010" } }] });
+    r.nightShift = designerWantsDark({ ...S, project: "Night shift barbers", tiles: [] });
+    S.tokens = JSON.parse(keep); save();
+    return r;
+  });
+  if (!lightFirst.lifted) fail("a dark ground nobody asked for was kept");
+  if (!lightFirst.asked) fail("borrowing a dark reference whole should allow a dark ground");
+  if (lightFirst.nightShift) fail("research about night shifts is not a request for a dark site");
+  console.log("✓ the site is designed in light mode unless the designer asks for dark");
   await page.click('.navrail [data-v="review"]');
   await page.waitForSelector("#designFrame");
   if (!(await page.evaluate(() => !!document.querySelector("#genslot-review .genbar") && !document.querySelector("#stage .genbar")))) fail("the generate bar should be its own row above the page");
@@ -78,6 +100,19 @@ try {
   await page.waitForFunction(() => { const d = document.querySelector("#designFrame")?.contentDocument; return d && d.querySelector(".pg .cta") && d.defaultView.getComputedStyle(d.querySelector(".pg .cta")).backgroundColor === "rgb(18, 52, 86)"; }, null, { timeout: 5000 });
   console.log("✓ the page uses the design tokens, off-system values are corrected, and a token edit restyles it");
 
+  // The design system's drawings, the designer's own logo and the photo list reach the page.
+  const assets = await page.evaluate(() => {
+    const keep = { m: S.motifs, u: S.userMotifs };
+    S.motifs = [{ name: "Crate slats", kind: "pattern", use: "behind the footer", svg: '<svg viewBox="0 0 60 60" xmlns="http://www.w3.org/2000/svg"><rect x="0" y="0" width="60" height="10" fill="currentColor"/></svg>' }];
+    S.userMotifs = [{ name: "Logo", use: "top left, small", src: "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><circle cx="5" cy="5" r="5"/></svg>') }];
+    const css = designVarsCSS(), dump = systemDump();
+    const d = document.implementation.createHTMLDocument(""); d.body.innerHTML = '<div class="pg"><span class="mark" data-mark="mark:0" role="img" aria-label="Logo"></span></div>'; fillDesignPhotos(d);
+    const r = { motifVar: /--motif-1:url\("data:image\/svg\+xml/.test(css), accentText: /--accent-text:#/.test(css), motifBrief: dump.includes('var(--motif-1)  pattern "Crate slats"'), markBrief: dump.includes('mark:0  "Logo" - top left, small'), filled: d.querySelector("[data-mark] img")?.alt === "Logo" };
+    S.motifs = keep.m; S.userMotifs = keep.u; return r;
+  });
+  for (const [k, v] of Object.entries(assets)) if (!v) fail("design assets not passed to the page: " + k);
+  console.log("✓ the drawn motifs, the designer's own logo and a readable accent reach the page");
+
   // Section records follow the page, and what they cite is checked against the project.
   const rec = await page.evaluate(() => ({ ids: S.design.sections.map(s => s.id), uses: sectionUses(S.design.sections[0]), cov: designCoverage() }));
   if (rec.ids.join(",") !== "hero,extra") fail("section records don't match the page: " + rec.ids);
@@ -88,6 +123,9 @@ try {
   console.log("✓ decision records are checked against the research, inspiration and tokens");
 
   // Selecting a section must not rebuild the frame.
+  // Wait for the frame to be wired (wireDesignFrame sets _fit) before clicking into it:
+  // a click that lands while it is still loading selects nothing.
+  await page.waitForFunction(() => { const f = document.querySelector("#designFrame"); return f && f._fit && f.contentDocument?.querySelector('[data-tf="hero"]'); });
   await page.evaluate(() => { document.querySelector("#designFrame").dataset.same = "1"; });
   await page.frameLocator("#designFrame").locator('[data-tf="hero"]').click({ position: { x: 5, y: 40 } });
   await page.waitForSelector('#rail-review .secpanel[data-secpanel="hero"]');
@@ -95,12 +133,12 @@ try {
   if (await frameText(".pg h1") !== "Mock site headline") fail("frame lost its content");
   // With a section selected the panel is about that section and nothing else.
   const focused = await page.textContent("#rail-review");
-  if (focused.includes("Built from") || focused.includes("Second section")) fail("the section panel still shows the overview");
-  if (!focused.includes("Prompt this part") || !focused.includes("Farm named in the headline")) fail("the section panel is missing its record");
+  if (focused.includes("sections to review") || focused.includes("Second section")) fail("the section panel still shows the overview");
+  if (!focused.includes("Prompting") || !focused.includes("Farm named in the headline")) fail("the section panel is missing its record");
   await page.click("#secNext");
   await page.waitForSelector('#rail-review .secpanel[data-secpanel="extra"]');
   await page.click("#secBack");
-  await page.waitForFunction(() => /Built from/.test(document.querySelector("#rail-review").textContent) && !document.querySelector("#rail-review .secpanel"));
+  await page.waitForFunction(() => /sections to review/.test(document.querySelector("#rail-review").textContent) && !document.querySelector("#rail-review .secpanel"));
   if (await page.evaluate(() => !!S.sel)) fail("going back did not clear the selection");
   console.log("✓ selecting a section swaps the overview for that section's panel, without reloading the page");
 
@@ -122,6 +160,8 @@ try {
     if (!auditText.includes(want)) fail("audit is missing: " + want);
   for (const gone of ["More accessible than", "WCAG score", "placeholder"])
     if (auditText.includes(gone)) fail("the audit still shows seeded content: " + gone);
+  // Each problem is one line until it is opened.
+  await page.evaluate(() => document.querySelector('#rail-review [data-axshow="hero"]').closest("details").querySelector("summary").click());
   await page.click('#rail-review [data-axshow="hero"]');
   await page.waitForSelector('#rail-review .secpanel[data-secpanel="hero"]');
   console.log("✓ the audit is axe-core " + ax.version + " run on the designed page, and points at the section to fix");
@@ -135,11 +175,16 @@ try {
   if (idx < 0) fail("regenerating did not create a version");
   if (idx < 1) fail("no version to go back to");
   // Entry idx holds the state just before the regenerate, so the version before it shows the first design.
+  // Longer runs of changes start folded; open the one that holds this version.
+  await page.evaluate(i => { const d = document.querySelector(`#rail-review [data-ver="${i}"]`).closest("details"); if (!d.open) d.querySelector("summary").click(); }, idx - 1);
   await page.click(`#rail-review [data-ver="${idx - 1}"]`);
   await page.waitForSelector("#designPreview");
   await page.waitForFunction(() => document.querySelector("#designPreview")?.contentDocument?.querySelector(".pg h1")?.textContent === "Mock site headline");
   await page.click("#vbBack");
   await page.waitForSelector("#designFrame");
+  // Restore is offered on the version being previewed.
+  await page.click(`#rail-review [data-ver="${idx - 1}"]`);
+  await page.waitForSelector("#designPreview");
   await page.click(`#rail-review [data-restore="${idx - 1}"]`);
   if (await page.evaluate(() => S.design.at) !== firstAt) fail("the earlier design could not be restored");
   await page.waitForFunction(() => document.querySelector("#designFrame")?.contentDocument?.querySelector(".pg h1")?.textContent === "Mock site headline");
@@ -167,6 +212,29 @@ try {
   await page.click("[data-spundo]");
   await page.waitForFunction(() => document.querySelector("#designFrame")?.contentDocument?.querySelector(".pg h1")?.textContent === "Mock site headline", null, { timeout: 8000 });
   console.log("✓ a section can be questioned, rewritten by prompt within the design system, and undone");
+  // Explore searches Are.na with queries drawn from the research; a result saves as a credited reference.
+  await page.click('.navrail [data-v="inspiration"]');
+  await page.waitForFunction(() => (S.arena?.items || []).length === 4 && document.querySelectorAll('[data-whole^="explore:arena-"]').length === 4, null, { timeout: 15000 });
+  const arena = await page.evaluate(() => ({ qs: S.arena.queries, names: S.arena.items.map(i => i.name), img: S.arena.items[0].img }));
+  if (arena.qs.join("|") !== "farm stand sign|seed packets") fail("Are.na was not searched with the research's queries: " + arena.qs);
+  if (arena.names.some(n => /IMG_\d/.test(n))) fail("a file name was shown as an Are.na title");
+  if (!arena.img.startsWith("/api/image-bytes?url=")) fail("Are.na pictures must come through the server so they can be cropped and sent");
+  const firstId = await page.evaluate(() => S.arena.items[0].id);
+  await page.click(`[data-whole="explore:${firstId}"]`);
+  const saved = await page.evaluate(id => { const t = S.tiles.find(x => x.from === id); return t && { whole: t.whole, credit: t.credit && t.credit.page, dump: inspirationDump().includes(t.title) }; }, firstId);
+  if (!saved || !saved.whole || saved.credit !== `https://www.are.na/block/${firstId.replace("arena-", "")}` || !saved.dump) fail("an Are.na result did not save as a credited reference: " + JSON.stringify(saved));
+  await page.fill("#arenaQ", "tin signs"); await page.press("#arenaQ", "Enter");
+  await page.waitForFunction(() => S.arena.queries[0] === "tin signs", null, { timeout: 8000 });
+  // A pasted board link brings in that board's images (and only its images).
+  await page.fill("#arenaQ", "https://www.are.na/board-owner/mock-board"); await page.press("#arenaQ", "Enter");
+  await page.waitForFunction(() => (S.arena.boards || [])[0]?.title === "Mock Board", null, { timeout: 8000 });
+  const board = await page.evaluate(() => ({ ids: S.arena.items.filter(i => i.arena.board === "Mock Board").map(i => i.id), page: S.arena.boards[0].page }));
+  if (board.ids.join(",") !== "arena-300,arena-301,arena-302") fail("the board's images were not brought in: " + board.ids);
+  if (board.page !== "https://www.are.na/board-owner/mock-board") fail("the board is not linked: " + board.page);
+  const kept = await page.evaluate(() => S.arena.items.length);
+  await page.fill("#arenaQ", "no-such-board"); await page.press("#arenaQ", "Enter");
+  await page.waitForFunction(n => /No public Are.na board/.test(document.querySelector("#inspBody")?.textContent || "") && S.arena.items.length === n, kept, { timeout: 8000 });
+  console.log("✓ Explore searches Are.na from the research or a pasted board, and a result saves as a credited reference");
 } finally { await browser.close(); server.kill(); mock.kill(); }
 if (errors.length) { console.error("Page errors:\n" + errors.join("\n")); process.exit(1); }
 console.log("✓ pipeline test passed");

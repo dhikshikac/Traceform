@@ -37,7 +37,10 @@ async function photoResolve(q) {
       // belongs to the project that asked for it, not to whatever is open now.
       if (!stillOnProject(pid)) return p || null;
       // Remember a miss too, so a hopeless subject isn't retried on every render.
-      photoStore()[k] = p ? { ...p, q: k } : { miss: true, q: k };
+      // The runners-up are kept too: a page that shows the same subject twice gets a
+      // different photo the second time, not the same one again.
+      const alts = (d.results || []).slice(1, 3).map(x => ({ src: x.src, alt: x.alt, creator: x.creator, license: x.license }));
+      photoStore()[k] = p ? { ...p, q: k, alts } : { miss: true, q: k };
       save();
       return p || null;
     } catch { return null; }

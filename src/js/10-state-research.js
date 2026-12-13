@@ -83,9 +83,14 @@ const FONT_AXES={"Fraunces":"opsz,wght@9..144,400;9..144,600;9..144,800","Playfa
 const FONTS={display:["Fraunces","Playfair Display","DM Serif Display","Instrument Serif","Archivo Black","Anton","Bebas Neue","Space Grotesk","Syne","Unbounded","Bricolage Grotesque","Lilita One","Shrikhand","Georgia","Roboto","Nunito Sans"],
   body:["Nunito Sans","Roboto","Inter","DM Sans","Work Sans","Manrope","Karla","Source Serif 4","IBM Plex Sans","Georgia"]};
 /* Google Fonts stylesheet for the given families (Georgia is a system font). */
-function fontsHref(names){const fams=[...new Set(["Roboto",...names.filter(Boolean)])].filter(n=>n in FONT_AXES);
+/* The lists above are suggestions: the design system may name any Google Fonts
+   family (checked against Google before it is kept), loaded at its regular weights. */
+const isWebFont=n=>n in FONT_AXES||(/^[A-Za-z0-9 ]{2,60}$/.test(n)&&!/^(Georgia|system-ui|serif|sans-serif|monospace)$/i.test(n));
+function fontsHref(names){const fams=[...new Set(["Roboto",...names.filter(Boolean)])].filter(isWebFont);
   return"https://fonts.googleapis.com/css2?"+fams.map(n=>"family="+n.replace(/ /g,"+")+(FONT_AXES[n]?":"+FONT_AXES[n]:"")).join("&")+"&display=swap"}
-function tokenFontsHref(){const S_=typeof S!=="undefined"?S:null;const tk=k=>(S_&&S_.tokens||[]).find(t=>t.k===k)?.v;return fontsHref([tk("type.display"),tk("type.body"),"Fraunces","Nunito Sans"])}
+function tokenFontsHref(){const S_=typeof S!=="undefined"?S:null;const tk=k=>(S_&&S_.tokens||[]).find(t=>t.k===k)?.v;
+  // A family from outside the lists carries the weights Google has for it.
+  (S_&&S_.tokens||[]).forEach(t=>{if(t.type==="font"&&t.axes&&!(t.v in FONT_AXES))FONT_AXES[t.v]=t.axes});return fontsHref([tk("type.display"),tk("type.body"),"Fraunces","Nunito Sans"])}
 /* Keep the app's own document able to draw whatever fonts the tokens name (spec
    sheets and the fixed-layout preview render here, not in a frame). */
 function ensureTokenFonts(){try{const href=tokenFontsHref();let l=document.getElementById("tf-token-fonts");if(!l){l=document.createElement("link");l.rel="stylesheet";l.id="tf-token-fonts";document.head.appendChild(l)}if(l.getAttribute("href")!==href)l.setAttribute("href",href)}catch{}}
@@ -107,8 +112,12 @@ function seedTokens(){return[
   {sec:"type",k:"type.scale",type:"text",v:"40 / 28 / 20 / 16 / 13",why:"four steps; headline ≥ 2.5× body",not:"nine-step scale nobody uses",prev:[["3–4 steps",55],["5+ steps",45]],mine:"3–4 steps"},
   {sec:"type",k:"type.accentLine",type:"text",v:"one hand-lettered line, max",why:"shelf r5: mother's menu board",not:"handwriting everywhere",prev:[["none",80],["one line",14],["everywhere",6]],mine:"one line"},
   {sec:"space",k:"space.scale",type:"text",v:"8 · 16 · 24 · 40 · 64",why:"“food on a table” — roomy",not:"dense ordering-app grid",prev:[["tight 4/8",58],["roomy 8/16+",42]],mine:"roomy 8/16+"},
+  {sec:"color",k:"color.surface",type:"color",v:"#FBF9F5",why:"cards sit a shade lighter than the table",not:"pure white boxes",prev:[["white cards",70],["tinted cards",30]],mine:"tinted cards"},
+  {sec:"type",k:"type.displayCase",type:"text",v:"as written",why:"a warm voice, not a shouting one (c4)",not:"all caps headings",prev:[["as written",80],["uppercase",20]],mine:"as written"},
+  {sec:"space",k:"shape.border",type:"text",v:"1",why:"quiet edges; the photos do the work",not:"heavy outlines",prev:[["1px hairline",62],["none",30],["2px+",8]],mine:"1px hairline"},
   {sec:"space",k:"shape.radius",type:"text",v:"4 / 8 / 12",why:"ceramic edges are soft but not pill-shaped",not:"fully rounded 999px everywhere",prev:[["pill 999",61],["4–12 px",31],["square",8]],mine:"4–12 px"},
   {sec:"imagery",k:"imagery",type:"text",v:"overhead, several plates, hands in frame",why:"shelf r1–r2; c3 “eat together”",not:"single hero bowl; stock street food",prev:[["single centered bowl",71],["overhead several plates",34],["hands in frame",6]],mine:"hands in frame"},
+  {sec:"imagery",k:"surface.texture",type:"text",v:"paper",why:"the menu board and paper bags (r5)",not:"flat digital white",prev:[["none",85],["paper / grain",10]],mine:"paper"},
   {sec:"imagery",k:"motif",type:"text",v:"glaze pattern · mortar line icon",why:"memory objects (c7)",not:"elephants, gold, temples, lotus",prev:[["lotus / elephant",52],["none",41],["object from the family",7]],mine:"object from the family"},
   {sec:"components",k:"comp.dishCard",type:"text",v:"photo · name · one-line story · heat pips",why:"c1 photos; 47% want story in small doses",not:"price-first card",prev:[["price-first card",72],["story card",19]],mine:"story card"},
   {sec:"components",k:"comp.cta",type:"text",v:"“See the menu” (tonal), “Order” secondary",why:"principle 1: menu leads",not:"“Order Now” centered",prev:[["“Order Now” centered",74],["“See the menu”",18]],mine:"“See the menu”"},

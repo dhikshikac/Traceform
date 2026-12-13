@@ -228,12 +228,14 @@ function axTabHTML(key, where, extra) {
   const col = !nFail ? "var(--ok)" : v.fails.some(x => x.impact === "critical" || x.impact === "serious") || xf.length ? "var(--error)" : "var(--warn)";
   const hex = c => /^#[0-9a-f]{3,8}$/i.test(String(c || "")) ? c : null;
   const quote = t => { t = String(t || "").replace(/\s+/g, " ").trim(); return t ? "“" + (t.length > 44 ? t.slice(0, 43) + "…" : t) + "”" : ""; };
-  const head = `<div class="card high"><div class="score"><div class="big" style="background:conic-gradient(${col} ${share * 3.6}deg,var(--surface-container-highest) 0)"><span><b>${nPass}/${total}</b><small>checks pass</small></span></div>
-    <div style="flex:1;min-width:170px"><div class="title-m">${nFail ? `${nFail} thing${nFail === 1 ? "" : "s"} to fix` : "Nothing to fix"}</div>
-    <div class="body-s osv">${nFail ? "These would make the page harder or impossible for some people to use." : "The automated checks found no accessibility problems."}${v.reviews.length ? ` ${v.reviews.length} more need${v.reviews.length === 1 ? "s" : ""} a person to look.` : ""}</div></div></div>
-    <details class="axabout"><summary>How is this checked?</summary><div class="body-s osv">A real accessibility checker (axe-core ${esc(v.version || "")}) tests the page exactly as it is drawn in the preview. It follows WCAG 2.2 level AA, the accessibility standard most organisations are required to meet. Nothing here is an estimate. Automated checks catch only part of the standard: using the page with a keyboard, listening to it with a screen reader, and judging whether the wording makes sense still need a person.</div></details></div>`;
+  const nReview = v.reviews.length;
+  const head = `<div class="axhead"><div class="score"><div class="big" style="background:conic-gradient(${col} ${share * 3.6}deg,var(--surface-container-highest) 0)"><span><b>${nPass}/${total}</b><small>checks pass</small></span></div>
+    <div style="flex:1;min-width:150px"><div class="title-m">${nFail ? `${nFail} to fix` : "Nothing to fix"}${nReview ? `, ${nReview} to look at` : ""}</div>
+    <div class="body-s osv">${nFail ? "These would make the page harder or impossible for some people to use. Start with the first one." : nReview ? "The automated checks found no problems. One thing needs a person to look." : "The automated checks found no accessibility problems."}</div></div></div></div>`;
+  const GROUP = { P: "Perceivable", O: "Operable", U: "Understandable", R: "Robust", B: "Good habit" };
 
-  /* One problem, laid out as: what is wrong, who it affects, where, how to fix. */
+  /* One problem: a one-line row that opens to what is wrong, who it affects,
+     where, and how to fix it. */
   const item = it => {
     const pl = axPlain(it.rule); const n0 = it.nodes[0] || {};
     const fix = it.kind === "fail" ? axTokenFix(it) : null;
@@ -246,35 +248,40 @@ function axTabHTML(key, where, extra) {
     const places = `${it.count} place${it.count === 1 ? "" : "s"}${eg ? `, for example ${esc(eg)}` : ""}`;
     const raw = String(n0.why || "").replace(/^Fix (any|all) of the following:\s*/i, "").split("\n").map(x => x.trim()).filter(Boolean).join(" ");
     const review = it.kind === "review";
-    return `<div class="axitem ${it.kind}">
-      <div class="axhd"><span class="ms ${review ? "warn-t" : "bad-t"}">${review ? "help" : "error"}</span><span class="axtitle">${esc(review ? (pl ? pl.t.replace(/^Some text is/, "Some text may be") : it.name) : pl ? pl.t : it.name)}</span></div>
-      ${imp ? `<span class="badge ${imp[1]}" style="align-self:flex-start">${imp[0]}</span>` : ""}
+    const title = review ? (pl ? pl.t.replace(/^Some text is/, "Some text may be") : it.name) : pl ? pl.t : it.name;
+    const meta = [review ? "Needs a person to look" : imp ? imp[0] : "", GROUP[it.p] || "", `${it.count} place${it.count === 1 ? "" : "s"}`].filter(Boolean).join(" · ");
+    return `<details class="axitem ${it.kind}">
+      <summary class="axhd"><span class="ms ${review ? "warn-t" : "bad-t"}">${review ? "help" : "error"}</span><span class="axsum"><span class="axtitle">${esc(title)}</span><span class="body-s osv">${esc(meta)}</span></span><span class="ms fold-chev" aria-hidden="true">expand_more</span></summary>
+      <div class="axbody">
       ${review ? `<div class="body-s">The checker couldn't tell on its own, usually because the text sits on a photo or a gradient. Have a look yourself.</div>` : ""}
       ${pl ? `<div class="body-s"><b>Why it matters:</b> ${esc(pl.who)}</div>` : ""}
       ${demo}
-      <div class="body-s"><b>Where:</b> ${places}.</div>
       ${pl && !review ? `<div class="body-s"><b>How to fix:</b> ${esc(pl.fix)}${fix ? " Traceform can do this by adjusting the colour in your design system." : ""}</div>` : ""}
+      <div class="body-s"><b>Where:</b> ${places}.</div>
       <div class="row axacts">${fix ? `<button class="btn tonal sm" data-axfix="${fix}"><span class="ms">auto_fix_high</span>Fix it for me</button>` : ""}${sec ? `<button class="btn ${fix ? "text" : "tonal"} sm" data-axshow="${esc(sec)}"><span class="ms">my_location</span>Show on page</button>` : ""}${it.url ? `<a class="axlink" href="${esc(it.url)}" target="_blank" rel="noopener noreferrer">Learn more<span class="ms" style="font-size:13px;vertical-align:-2px;margin-left:var(--sp-0)">open_in_new</span></a>` : ""}</div>
       <details class="axtech"><summary>Technical details</summary><div class="body-s osv">${it.sc.length ? `WCAG ${esc(it.sc.join(", "))} · ` : "Best practice · "}rule <span class="mono">${esc(it.rule)}</span><br>${esc(it.name)}${raw ? `<br>${esc(raw)}` : ""}</div>${n0.html ? `<code class="axnode">${esc(n0.html)}</code>` : ""}</details>
-    </div>`;
+      </div>
+    </details>`;
   };
   const passLine = it => { const pl = axPlain(it.rule); return `<div class="axok"><span class="ms ok-t">check_circle</span><span>${esc(pl ? pl.ok : it.name)}</span></div>`; };
   const xItem = x => x.pending
     ? `<div class="axok"><span class="ms osv">hourglass_empty</span><span>${esc(x.t)}</span></div>`
-    : `<div class="axitem fail"><div class="axhd"><span class="ms bad-t">error</span><span class="axtitle">${esc(x.plain || x.name)}</span></div><span class="badge e" style="align-self:flex-start">Hard for some people</span>${x.who ? `<div class="body-s"><b>Why it matters:</b> ${esc(x.who)}</div>` : ""}<div class="body-s"><b>What was measured:</b> ${esc(x.t)}.</div>${x.fix ? `<div class="body-s"><b>How to fix:</b> ${esc(x.fix)}</div>` : ""}<details class="axtech"><summary>Technical details</summary><div class="body-s osv">WCAG ${esc(x.sc)} ${esc(x.name)} · measured by Traceform, because the checker has no rule for it</div></details></div>`;
+    : `<details class="axitem fail"><summary class="axhd"><span class="ms bad-t">error</span><span class="axsum"><span class="axtitle">${esc(x.plain || x.name)}</span><span class="body-s osv">Hard for some people · Perceivable</span></span><span class="ms fold-chev" aria-hidden="true">expand_more</span></summary><div class="axbody">${x.who ? `<div class="body-s"><b>Why it matters:</b> ${esc(x.who)}</div>` : ""}<div class="body-s"><b>What was measured:</b> ${esc(x.t)}.</div>${x.fix ? `<div class="body-s"><b>How to fix:</b> ${esc(x.fix)}</div>` : ""}<details class="axtech"><summary>Technical details</summary><div class="body-s osv">WCAG ${esc(x.sc)} ${esc(x.name)} · measured by Traceform, because the checker has no rule for it</div></details></div></details>`;
 
+  /* To do first: every failure, then whatever needs a person to look. */
+  const todo = [...v.fails.map(item), ...extra.filter(x => !x.ok || x.pending).map(xItem), ...v.reviews.map(item)];
   const groups = [["P", "Can people see and read it?", "Perceivable"], ["O", "Can people use it?", "Operable"], ["U", "Is it clear?", "Understandable"], ["R", "Does it work with screen readers?", "Robust"], ["B", "Good habits", "Recommended, not required by the standard"]];
-  const body = groups.map(([k, name, sub]) => {
+  const passed = groups.map(([k, name, sub]) => {
     const f = v.fails.filter(x => x.p === k), rv = v.reviews.filter(x => x.p === k), ps = v.passes.filter(x => x.p === k);
     const xs = k === "P" ? extra : [];
     const bad = f.length + xs.filter(x => !x.ok && !x.pending).length;
     const good = [...ps.map(passLine), ...xs.filter(x => x.ok && !x.pending).map(x => `<div class="axok"><span class="ms ok-t">check_circle</span><span>${esc(x.okText || x.t)}</span></div>`)];
     if (!f.length && !rv.length && !ps.length && !xs.length) return "";
-    return `<div class="axgroup"><div class="row" style="flex-wrap:nowrap;align-items:baseline"><span class="title-s" style="flex:1">${name}</span><span class="badge ${bad ? "e" : rv.length ? "w" : "ok"}">${bad ? `${bad} to fix` : rv.length ? `${rv.length} to check` : "All good"}</span></div><div class="body-s osv">${sub}</div>
-      ${[...f.map(item), ...xs.filter(x => !x.ok || x.pending).map(xItem), ...rv.map(item)].join("")}
-      ${good.length ? `<details class="axpass"><summary>${good.length} passed</summary>${good.join("")}</details>` : ""}</div>`;
+    return `<details class="axgroup"><summary><span class="axsum"><span class="title-s">${name}</span><span class="body-s osv">${sub} · ${good.length} passed</span></span><span class="badge ${bad ? "e" : rv.length ? "w" : "ok"}">${bad ? `${bad} to fix` : rv.length ? `${rv.length} to check` : "All good"}</span><span class="ms fold-chev" aria-hidden="true">expand_more</span></summary>${good.join("") || `<div class="body-s osv">Nothing passed here yet.</div>`}</details>`;
   }).join("");
-  return `${head}${body}`;
+  const about = `<div class="body-s osv">A real accessibility checker (axe-core ${esc(v.version || "")}) tests the page exactly as it is drawn in the preview. It follows WCAG 2.2 level AA, the accessibility standard most organisations are required to meet. Nothing here is an estimate. Automated checks catch only part of the standard: using the page with a keyboard, listening to it with a screen reader, and judging whether the wording makes sense still need a person.</div>`;
+  return `${head}${todo.length ? `<div class="label-m osv">To do</div><div class="axtodo">${todo.join("")}</div>` : ""}
+    <div class="folds">${foldHTML("check_circle", "What passed", `${nPass} check${nPass === 1 ? "" : "s"}`, `<div class="axgroups">${passed}</div>`, !todo.length)}${foldHTML("info", "How is this checked?", "", about)}</div>`;
 }
 function wireAxTab(r, onShow) {
   $$("[data-axfix]", r).forEach(b => b.onclick = () => { axApplyFix(b.dataset.axfix); S.reviewTab = "audit"; save(); renderReview(); });

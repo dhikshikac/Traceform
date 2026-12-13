@@ -147,6 +147,7 @@ function renderStyleItemRail() {
     ${sgEdited(item.id) ? `<div class="row"><button type="button" class="btn text sm" id="sgReset">Reset to follow ${esc(baseShort())}</button></div>` : ""}
   </form>
   ${promptBox(item.name, "")}`;
+  pinAsk(r);
   const read = () => Object.fromEntries(item.props.map(p => [p.k, p.opts ? $("#sg_" + p.k).value : $("#sg_" + p.k).value]));
   const f = $("#sgForm");
   const draft = () => { const v = read(); sgDrafts[item.id] = v; $("#sgActions").hidden = item.props.every(p => String(v[p.k]) === String(cur[p.k])); $("#sgErr").textContent = ""; $(".sg-prev", r).innerHTML = sgSampleWith(item, v); sysLivePreview(); };
@@ -220,6 +221,7 @@ function renderScaleRail() {
     <div class="row sys-apply" id="scActions" ${String(dv) !== String(cur) ? "" : "hidden"}><span class="spacer"></span><button type="button" class="btn text sm" id="scCancel">Cancel</button><button type="submit" class="btn filled sm">Apply change</button></div>
   </form>
   ${promptBox(info.name(i), "")}`;
+  pinAsk(r);
   $("#scVal").oninput = () => { const v = $("#scVal").value; scDraft = { k, i, v }; $("#scActions").hidden = String(v) === String(cur); $("#scErr").textContent = ""; $(".sc-prev", r).innerHTML = scSample(k, v); sysLivePreview(); };
   $("#scForm").onsubmit = e => {
     e.preventDefault(); const v = $("#scVal").value;

@@ -24,6 +24,7 @@ import { searchPhotos, photoInfo } from "./photos.mjs";
 import { extractPdf } from "./extract.mjs";
 import { checkUrls, isPublicHost } from "./checkurl.mjs";
 import { getShot } from "./shots.mjs";
+import { searchArena, arenaBoard, arenaInfo } from "./arena.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -37,6 +38,7 @@ if (existsSync(envFile)) {
 }
 
 const PORT = Number(process.env.PORT || 5173);
+let FONT_OK = null; // family -> whether Google Fonts has it
 const provider = getProvider(process.env);
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".mjs": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".svg": "image/svg+xml", ".json": "application/json", ".ico": "image/x-icon", ".webp": "image/webp" };
 
@@ -94,6 +96,40 @@ http.createServer(async (req, res) => {
       return send(res, 200, body);
     }
     if (url.pathname === "/api/images/health") return send(res, 200, photoInfo());
+    /* Are.na for Explore: public boards by link (free), and search (needs ARENA_TOKEN on Premium). */
+    if (url.pathname === "/api/arena/health") return send(res, 200, arenaInfo());
+    if (url.pathname === "/api/arena/board") {
+      if (limited(req.socket.remoteAddress, 60, "|arena")) return send(res, 429, { code: "rate_limited", error: "Too many requests; try again in a minute." });
+      try { return send(res, 200, await arenaBoard(url.searchParams.get("board"), url.searchParams.get("n"))); }
+      catch (e) { return send(res, e.status || 502, { code: e.code || "arena_error", error: e.message }); }
+    }
+    if (url.pathname === "/api/arena") {
+      if (limited(req.socket.remoteAddress, 60, "|arena")) return send(res, 429, { code: "rate_limited", error: "Too many requests; try again in a minute." });
+      try { return send(res, 200, await searchArena(url.searchParams.get("q"), url.searchParams.get("n"))); }
+      catch (e) { return send(res, e.status || 502, { code: e.code || "arena_error", error: e.message }); }
+    }
+    /* Whether Google Fonts has a family by this exact name, so the design system
+       can name any font without a typo leaving a page in a fallback face. */
+    if (url.pathname === "/api/font") {
+      const fam = String(url.searchParams.get("family") || "").trim();
+      if (!/^[A-Za-z0-9 ]{2,60}$/.test(fam)) return send(res, 200, { ok: false });
+      FONT_OK = FONT_OK || new Map();
+      // Which weights it has: a bold and a regular when it has them, so headings
+      // are not faked bold by the browser. Google refuses a weight a family lacks.
+      if (!FONT_OK.has(fam)) {
+        try {
+          let hit = null;
+          for (const axes of ["wght@400;700", "wght@400;600", "wght@400;800", "wght@700", ""]) {
+            const r = await fetch(`https://fonts.googleapis.com/css2?family=${fam.replace(/ /g, "+")}${axes ? ":" + axes : ""}`, { signal: AbortSignal.timeout(8000) });
+            if (r.ok) { hit = axes; break; }
+            if (r.status !== 400) throw new Error("google " + r.status);
+          }
+          FONT_OK.set(fam, hit);
+        } catch { return send(res, 200, { ok: null }); }  // unknown: could not ask
+      }
+      const axes = FONT_OK.get(fam);
+      return send(res, 200, { ok: axes !== null, axes: axes || "" });
+    }
     /* Image bytes for the Figma export. Stock photos live on other hosts that send
        no CORS headers, so the page cannot read them itself. Only public http(s)
        hosts, only images, at most 10 MB, and every redirect hop is checked again. */
@@ -152,8 +188,9 @@ http.createServer(async (req, res) => {
     if (url.pathname === "/api/ai" && req.method === "POST") {
       if (!provider.configured) return send(res, 503, { code: "not_configured", error: "No AI provider configured. Copy .env.example to .env and add a key." });
       const body = await readBody(req);
-      /* Pages designed in the background have their own allowance, so they never
-         use up the one that what the designer is doing right now draws on. */
+      /* Requests the app makes on its own (the art direction behind a page, and
+         the other pages of the site) have their own allowance, so they never use up
+         the one for what the designer asks for. */
       if (limited(req.socket.remoteAddress, RATE, body && body.background ? "|bg" : "")) return send(res, 429, { code: "rate_limited", error: "Too many requests; try again in a minute." });
       delete body.background;
       const out = await provider.complete(body);

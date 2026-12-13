@@ -132,6 +132,7 @@ function renderTypeStyleRail() {
     ${tsEdited(id) ? `<div class="row"><button type="button" class="btn text sm" id="tsReset">Reset to follow ${esc(baseShort())}</button></div>` : ""}
   </form>
   ${promptBox(s.name, "")}`;
+  pinAsk(r);
   const read = () => ({ font: $("#ts_font").value, size: $("#ts_size").value, lh: $("#ts_lh").value, w: +$("#ts_w").value, tr: $("#ts_tr").value });
   const f = $("#tsForm");
   const draft = () => {

@@ -78,7 +78,7 @@ function genSpecColor() {
     <div class="cramp">${ramp(t.v).map(([s, h]) => `<div style="background:${h};color:${onColor(h)}" title="${h.toUpperCase()}"><span>${s}</span></div>`).join("")}<div class="mono osv" style="grid-column:1/-1">${k} · lighter and darker steps</div></div></div>`;
   }).join("");
   const d = designTokens();
-  const pairs = [["Text on the page background", tv("color.ink"), g, 4.5, "color.ink"], ["Button text on the accent colour", d.onAccent, tv("color.accent"), 4.5, "color.accent"], ["Accent against the background (buttons, focus)", tv("color.accent"), g, 3, "color.accent"], ["Signal against the background", tv("color.heat"), g, 3, "color.heat"]];
+  const pairs = [["Text on the page background", tv("color.ink"), g, 4.5, "color.ink"], ["Button text on the accent colour", d.onAccent, tv("color.accent"), 4.5, "color.accent"], (d.accentOutlined ? ["Accent shapes, outlined in ink (too light to stand on the background alone)", d.ink, tv("color.accent"), 3, "color.accent"] : ["Accent against the background (buttons, focus)", tv("color.accent"), g, 3, "color.accent"]), ["Signal against the background", tv("color.heat"), g, 3, "color.heat"]];
   return SHEET(SH("Colour roles", "click a role to change its colour") + rows) + contrastSheet(pairs);
 }
 
@@ -109,13 +109,12 @@ function genSpecImagery() {
   const spec = t => t && String(t.v || "").trim() && !/^\[/.test(t.v) && !/^none$/i.test(t.v) ? t : null;
   const direction = spec(im) ? `<div class="sysrule" ${tokBtn("imagery")}><div class="title-s">${esc(sysVal(im.v))}</div></div>` : `<div class="note">No imagery direction yet. Generate the design system to draft one from your research.</div>`;
   const shots = k.show.map(x => { const ph = photoGet(x.subject); const got = ph && !ph.miss && ph.src;
-    return `<div class="icard"><div class="iph" style="overflow:hidden">${got ? pic(x.subject, x.what) : `<div class="sysph"><span class="ms">${ph && ph.miss ? "image_not_supported" : "image_search"}</span><span>${ph && ph.miss ? "No stock photo found for this" : "Looking for an example photo…"}</span></div>`}</div><div class="title-s">${esc(x.what || x.subject)}</div>${x.why ? `<div class="body-s osv">${esc(typeof dzNameCards === "function" ? dzNameCards(x.why) : x.why)}</div>` : ""}${got ? `<div class="body-s osv">Example photo by ${esc(ph.creator)} (${esc(ph.license)})</div>` : ""}</div>`; }).join("");
-  const avoid = k.avoid.map(x => `<div class="sysavoid"><span class="ms bad-t">block</span><div><div class="title-s">${esc(x.what)}</div>${x.why ? `<div class="body-s osv">${esc(typeof dzNameCards === "function" ? dzNameCards(x.why) : x.why)}</div>` : ""}</div></div>`).join("");
+    return `<div class="icard"><div class="iph" style="overflow:hidden">${got ? pic(x.subject, x.what) : `<div class="sysph"><span class="phmark" aria-hidden="true" style="background-image:url('${PH_ICON}')"></span><span>${ph && ph.miss ? "No stock photo found for this" : "Looking for an example photo…"}</span></div>`}</div><div class="title-s">${esc(x.what || x.subject)}</div>${x.why ? `<div class="body-s osv">${esc(typeof dzNameCards === "function" ? dzNameCards(x.why) : x.why)}</div>` : ""}${got ? `<div class="body-s osv">Example photo by ${esc(ph.creator)} (${esc(ph.license)})</div>` : ""}</div>`; }).join("");
   const motif = motifSheet(mo && spec(mo) ? mo : null);
   return userImagerySheet() +
     SHEET(SH("Photography direction", "what the site's photographs should show · click to edit") + direction) +
     (shots ? SHEET(SH("What to photograph", "subjects drawn from your research; the photos are stock examples of each, not final images") + `<div class="igrid">${shots}</div>`) : "") +
-    (avoid ? SHEET(SH("What to avoid", "") + `<div class="col" style="gap:var(--sp-2)">${avoid}</div>`) : "") + motif + sysNoKitNote();
+    motif + sysNoKitNote();
 }
 
 function genSpecComponents() {
@@ -188,7 +187,7 @@ function cleanSvg(raw) {
   let doc; try { doc = new DOMParser().parseFromString(str, "image/svg+xml"); } catch { return ""; }
   const root = doc.documentElement; if (!root || root.nodeName.toLowerCase() !== "svg" || doc.querySelector("parsererror")) return "";
   const TAGS = new Set(["svg", "g", "path", "circle", "ellipse", "rect", "line", "polyline", "polygon"]);
-  const ATTRS = new Set(["viewbox", "xmlns", "d", "cx", "cy", "r", "rx", "ry", "x", "y", "x1", "y1", "x2", "y2", "points", "fill", "stroke", "stroke-width", "stroke-linecap", "stroke-linejoin", "stroke-dasharray", "opacity", "fill-opacity", "stroke-opacity", "transform", "fill-rule"]);
+  const ATTRS = new Set(["viewbox", "xmlns", "width", "height", "d", "cx", "cy", "r", "rx", "ry", "x", "y", "x1", "y1", "x2", "y2", "points", "fill", "stroke", "stroke-width", "stroke-linecap", "stroke-linejoin", "stroke-dasharray", "opacity", "fill-opacity", "stroke-opacity", "transform", "fill-rule"]);
   const paint = v => /^(none|currentcolor|#[0-9a-f]{3,8})$/i.test(String(v).trim());
   const walk = el => {
     [...el.children].forEach(ch => { if (!TAGS.has(ch.nodeName.toLowerCase())) ch.remove(); else walk(ch); });
@@ -204,9 +203,13 @@ function motifSheet(mo) {
   const drawn = (S.motifs || []).filter(m => m && m.svg), mine = S.userMotifs || [];
   const ground = tv("color.ground"), accent = tv("color.accent"), done = !!(S.gen && S.gen.system === "done");
   const drawnCards = drawn.map(m => `<div class="mcard" ${tokBtn("motif")}><div class="msvg mtsvg" style="background:${esc(ground)};color:${esc(accent)}">${cleanSvg(m.svg)}</div><span class="title-s">${esc(m.name)}</span>${m.use ? `<span class="body-s osv">${esc(m.use)}</span>` : ""}</div>`).join("");
-  const mineCards = mine.map((m, i) => `<div class="mcard"><div class="msvg" style="background:${esc(ground)}">${m.src ? `<img src="${m.src}" alt="${esc(m.name || "Motif")}" style="max-width:100%;max-height:100%;object-fit:contain">` : ""}</div><div class="row" style="flex-wrap:nowrap"><span class="title-s" style="flex:1;min-width:0">${esc(m.name || "Motif")}</span><span class="badge">Yours</span><button class="icon-btn rmref" data-mtdel="${i}" aria-label="Remove ${esc(m.name || "motif")}" title="Remove"><span class="ms">delete</span></button></div></div>`).join("");
+  /* The designer's own logos and marks: named, with a note on how to use each,
+     which goes to the page designer with the image itself. */
+  const designed = !!(S.design && S.design.html);
+  const mineCards = mine.map((m, i) => { const on = designed && (S.design.marks || []).includes("mark:" + i);
+    return `<div class="mcard mtmine"><div class="msvg" style="background:${esc(ground)}">${m.src ? `<img src="${m.src}" alt="${esc(m.name || "Motif")}" style="max-width:100%;max-height:100%;object-fit:contain">` : ""}</div><div class="row" style="flex-wrap:nowrap"><input class="inl title-s" data-mtname="${i}" value="${esc(m.name || "")}" placeholder="Name it (e.g. logo)" aria-label="Name of this logo or motif" style="flex:1;min-width:0"><span class="badge ${on ? "ok" : ""}">${on ? "On the page" : "Yours"}</span><button class="icon-btn rmref" data-mtdel="${i}" aria-label="Remove ${esc(m.name || "motif")}" title="Remove"><span class="ms">delete</span></button></div><textarea class="uiuse body-s" data-mtuse="${i}" rows="3" aria-label="How to use ${esc(m.name || "this motif")}" placeholder="How should it be used? (e.g. top-left of every page, small; or as a stamp on the cards)">${esc(m.use || "")}</textarea></div>`; }).join("");
   const empty = `<div class="insp-anno-empty body-s osv">${done ? "No motifs drawn yet." : "Regenerate the design system to draw motifs from your research and inspiration."} You can also add your own.</div>`;
-  return `<section class="card outlined insp-sec mtdrop"><div class="pane-hd"><div><span class="title-m">Motifs <span class="badge p">${drawn.length + mine.length}</span></span><div class="body-s osv">${mo ? esc(sysVal(mo.v)) : "Recurring shapes the site repeats."}</div></div><span class="spacer"></span>${sample && done ? `<button class="btn tonal" id="mtDraw"><span class="ms">auto_awesome</span>${drawn.length ? "Redraw" : "Draw motifs"}</button>` : ""}<label class="btn filled" for="mtFile" tabindex="0" role="button"><span class="ms">add</span>Add motif</label><input type="file" id="mtFile" accept="image/*,.svg" multiple hidden></div>
+  return `<section class="card outlined insp-sec mtdrop"><div class="pane-hd"><div><span class="title-m">Motifs <span class="badge p">${drawn.length + mine.length}</span></span><div class="body-s osv">${mo ? esc(sysVal(mo.v)) : "Recurring shapes the site repeats."} Add your logo or your own marks and say how to use them.</div></div><span class="spacer"></span>${sample && done ? `<button class="btn tonal" id="mtDraw"><span class="ms">auto_awesome</span>${drawn.length ? "Redraw" : "Draw motifs"}</button>` : ""}<label class="btn filled" for="mtFile" tabindex="0" role="button"><span class="ms">add</span>Add logo or motif</label><input type="file" id="mtFile" accept="image/*,.svg" multiple hidden></div>
     ${drawn.length || mine.length ? `<div class="mgrid">${drawnCards}${mineCards}</div>` : empty}</section>`;
 }
 function wireMotifs(c) {
@@ -215,11 +218,13 @@ function wireMotifs(c) {
     rd.onload = async () => { const pid = currentPid(); const key = "mt:" + (S.pid || "p") + ":" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); const isSvg = /svg/.test(f.type);
       let stored = rd.result; if (!isSvg) stored = await rememberImage(key, rd.result); else { try { await imgPut(key, rd.result); } catch {} }
       if (!stillOnProject(pid)) return; S.userMotifs = S.userMotifs || []; S.userMotifs.push({ name: f.name.replace(/\.[^.]+$/, "").replace(/[-_]/g, " "), src: stored, imgKey: key });
-      snapshot("added motif"); save(); renderSystem(); toast("Motif added · regenerate to build it into the system"); };
+      snapshot("added motif"); save(); renderSystem(); toast("Added · say how to use it, then regenerate the page to place it"); };
     rd.readAsDataURL(f); });
   fi.onchange = e => add(e.target.files);
   const lbl = $('label[for="mtFile"]', c); if (lbl) lbl.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fi.click(); } };
   const zone = $(".mtdrop", c); if (zone) { zone.addEventListener("dragover", e => { e.preventDefault(); zone.classList.add("over"); }); zone.addEventListener("dragleave", () => zone.classList.remove("over")); zone.addEventListener("drop", e => { e.preventDefault(); zone.classList.remove("over"); add(e.dataTransfer.files); }); }
+  $$("[data-mtname]", c).forEach(i => i.onchange = () => { const m = (S.userMotifs || [])[+i.dataset.mtname]; if (m) { m.name = i.value.trim(); snapshot("renamed motif"); save(); } });
+  $$("[data-mtuse]", c).forEach(i => i.onchange = () => { const m = (S.userMotifs || [])[+i.dataset.mtuse]; if (m) { m.use = i.value.trim(); snapshot("described motif"); save(); } });
   $$("[data-mtdel]", c).forEach(b => b.onclick = e => { e.stopPropagation(); const i = +b.dataset.mtdel; const m = (S.userMotifs || [])[i]; if (!m) return;
     snapshot("removed motif"); S.userMotifs.splice(i, 1); save(); renderSystem(); toast(`“${m.name || "Motif"}” removed`); });
   const dr = $("#mtDraw", c); if (dr) dr.onclick = async () => { const pid = currentPid(); dr.disabled = true; dr.innerHTML = '<span class="spin" style="width:14px;height:14px;border-width:2px" aria-hidden="true"></span>Drawing…';

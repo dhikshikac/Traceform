@@ -252,9 +252,9 @@ function renderSystemRail(){
   r.innerHTML=`<div class="rhead"><div class="title-m" style="min-width:0">${esc(p?p.name:decName(t))}</div><span class="spacer"></span><button class="icon-btn" data-closesel aria-label="Clear selection"><span class="ms">close</span></button></div>
   ${keys.length>1?`<div class="field"><label for="tkProp">Property</label><select id="tkProp">${keys.map(k=>`<option value="${k}" ${k===t.k?"selected":""}>${esc(decName(T(k)))}</option>`).join("")}</select></div>`:""}
   <form class="col" style="gap:var(--sp-3)" id="tkForm" novalidate>
-    <div class="field"><label for="${isC?"tkHex":t.type==="font"?"tkFont":"tkVal"}">${isC?"Color":esc(decName(t))}</label><div class="row" style="flex-wrap:nowrap">${isC?`<input type="color" id="tkColor" value="${esc(valOk(d.v)?d.v:t.v)}" aria-label="Color picker" style="width:48px;flex:none;padding:var(--sp-0)"><input type="text" id="tkHex" value="${esc(d.v)}" spellcheck="false" autocomplete="off">`:t.type==="font"?`<select id="tkFont">${(t.k==="type.display"?FONTS.display:FONTS.body).map(f=>`<option ${f===d.v?"selected":""}>${esc(f)}</option>`).join("")}</select>`:`<input type="text" id="tkVal" value="${esc(d.v)}">`}</div></div>
+    <div class="field"><label for="${isC?"tkHex":t.type==="font"?"tkFont":"tkVal"}">${isC?"Color":esc(decName(t))}</label><div class="row" style="flex-wrap:nowrap">${isC?`<input type="color" id="tkColor" value="${esc(valOk(d.v)?d.v:t.v)}" aria-label="Color picker" style="width:48px;flex:none;padding:var(--sp-0)"><input type="text" id="tkHex" value="${esc(d.v)}" spellcheck="false" autocomplete="off">`:t.type==="font"?`<select id="tkFont">${(l=>[...(l.includes(d.v)?[]:[d.v]),...l])(t.k==="type.display"?FONTS.display:FONTS.body).map(f=>`<option ${f===d.v?"selected":""}>${esc(f)}</option>`).join("")}</select>`:`<input type="text" id="tkVal" value="${esc(d.v)}">`}</div></div>
     ${aiCommonBlurb(t)}
-    <section class="card outlined col"><span class="title-s">Why this setting?</span><div class="body-m">${esc(plainWhy(t))||'<span class="osv">No explanation added.</span>'}</div>${cs.length?`<div class="col" style="align-items:flex-start;gap:var(--sp-1)"><span class="body-s osv">Based on</span>${basedOnHTML(cs)}</div>`:`<span class="body-s osv">${o[0]==="AI draft"?"Suggested by AI":esc(o[0])} · not linked to research yet</span>`}</section>
+    <section class="card outlined col"><span class="title-s">Why this setting?</span><div class="body-m">${esc(plainWhy(t))||'<span class="osv">No explanation added.</span>'}</div>${cs.length?`<div class="sys-based"><span class="body-s osv">Based on</span>${basedOnHTML(cs)}</div>`:`<span class="body-s osv">${o[0]==="AI draft"?"Suggested by AI":esc(o[0])} · not linked to research yet</span>`}</section>
     <details id="tkMore"><summary class="title-s" style="cursor:pointer">More details</summary><div class="col" style="gap:var(--sp-3);padding-top:var(--sp-2)">
       <div class="col"><span class="title-s">Evidence</span>${cs.length?cs.map(code=>{const i=citeInfo(code);return`<button type="button" class="reason" style="width:100%;border:0;text-align:left;cursor:pointer;color:inherit" data-cite="${code}"><span class="ms">${i.icon}</span><span class="col" style="flex:1;min-width:0;gap:0"><span class="label-m osv">${esc(i.kind)} · ${code}</span><span class="body-s">${esc(i.text)}</span></span><span class="ms osv">open_in_new</span></button>`}).join(""):`<div class="body-s osv">No research cited.</div>`}</div>
       <div class="field"><label for="tkNot">What to avoid</label><textarea id="tkNot" rows="2">${esc(d.not)}</textarea></div>
@@ -263,7 +263,7 @@ function renderSystemRail(){
     <p class="body-s bad-t" id="tkErr" role="alert" hidden></p>
     <div class="row" id="tkActions" ${sysDirty(t)?"":"hidden"}><span class="spacer"></span><button type="button" class="btn text sm" id="tkCancel">Cancel</button><button type="submit" class="btn filled sm">Apply change</button></div>
   </form>
-  ${promptBox(t.k,`token ${t.k} = ${t.v} (why: ${t.why}; not: ${t.not})`)}`;
+  ${promptBox(t.k,`token ${t.k} = ${t.v} (why: ${t.why}; not: ${t.not})`)}`;pinAsk(r);
   const val=()=>isC?$("#tkHex").value.trim():t.type==="font"?$("#tkFont").value:$("#tkVal").value;
   const draft=()=>{sysDrafts[t.k]={v:val(),why:t.why||"",not:$("#tkNot").value};$("#tkActions").hidden=!sysDirty(t);tkErr("")};
   if(isC){$("#tkColor").oninput=()=>{$("#tkHex").value=$("#tkColor").value.toUpperCase();draft()};$("#tkHex").oninput=()=>{const v=$("#tkHex").value.trim();if(valOk(v))$("#tkColor").value=v;draft()}}
@@ -354,7 +354,7 @@ function verLabel(w){const m=String(w).match(/^element (\w+) (\{.*\})$/);if(!m)r
 // each history entry stores the state BEFORE its change; the state "at that point" (after the change) is the next entry, or current.
 function stateAfter(i){const n=S.history[i+1];const d=n?("designAt" in n?dzDesignAt(n.designAt):undefined):(S.design||null);const st=n?{tokens:n.tokens,elements:n.elements,site:n.site||S.site,review:"review" in n?n.review:S.review}:{tokens:S.tokens||defaultTokens(),elements:S.elements,site:S.site,review:S.review};if(d!==undefined)st.design=d;return st}
 function verList(){return S.history.length?[...S.history].reverse().slice(0,20).map((h,i)=>{const idx=S.history.length-1-i;const cur=idx===S.history.length-1;const on=previewVer===idx||(previewVer===null&&cur);return`<div class="ver ${on?"on":""}" data-ver="${idx}" tabindex="0" role="button" aria-pressed="${on}"><span class="d"></span><span style="flex:1;min-width:0">${esc(verLabel(h.what))}${cur?' <span class="badge p">current</span>':""}</span><span class="mono osv">${new Date(h.t).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})}</span>${cur?"":`<button class="btn text sm" data-restore="${idx}">Restore</button>`}</div>`}).join(""):`<div class="note">No versions yet. Every change creates one.</div>`}
-function wireVer(r){$$("[data-ver]",r).forEach(v=>{const go=()=>{const i=+v.dataset.ver;previewVer=(i===S.history.length-1)?null:i;renderReview()};v.onclick=e=>{if(e.target.closest("[data-restore]"))return;go()};v.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();go()}}});
+function wireVer(r){$$("[data-verback]",r).forEach(b=>b.onclick=e=>{e.stopPropagation();previewVer=null;renderReview()});$$("[data-ver]",r).forEach(v=>{const go=()=>{const i=+v.dataset.ver;previewVer=(i===S.history.length-1)?null:i;renderReview()};v.onclick=e=>{if(e.target.closest("[data-restore]"))return;go()};v.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();go()}}});
   $$("[data-restore]",r).forEach(b=>b.onclick=e=>{e.stopPropagation();const i=+b.dataset.restore;const st=stateAfter(i);snapshot("restored “"+S.history[i].what+"”");S.tokens=JSON.parse(JSON.stringify(st.tokens));S.elements=JSON.parse(JSON.stringify(st.elements));S.site=st.site?JSON.parse(JSON.stringify(st.site)):S.site;S.review=st.review;applyVersionDesign(st);previewVer=null;save();renderAll();toast("Restored that version")})}
 
 /* ============================ REVIEW ============================ */
@@ -404,7 +404,7 @@ function renderReview(){syncEL();
     :previewVer!==null?"Use the site's own navigation to move between pages. Click any part to see the decision behind it.":"The page appears here once it is designed, with the decision behind each section.";
   if(!designed&&typeof dzFrameKey!=="undefined")dzFrameKey=null;
   if(previewVer!==null&&S.history[previewVer]){const keep={tokens:S.tokens,elements:S.elements,sel:S.sel,site:S.site,review:S.review,design:S.design};const at=stateAfter(previewVer);if("design" in at)S.design=at.design;S.tokens=at.tokens;S.elements=at.elements;S.site=at.site;S.review=at.review;S.sel=null;syncEL();
-    const h=S.history[previewVer];const pvDoc=S.design&&S.design.html?designFrameHTML():null;const pvBody=pvDoc?`<div class="designwrap"><iframe id="designPreview" class="designframe ${S.device==="phone"?"phone":""}" sandbox="allow-same-origin" title="Version preview"></iframe></div>`:`<div class="morph">${pageHTML()}</div>`;st.innerHTML=`<div class="verbar"><span class="ms">history</span><span style="flex:1;min-width:0"><b>Previewing</b> · ${esc(verLabel(h.what))} · ${new Date(h.t).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})}</span><button class="btn text sm" id="vbBack">Back to current</button><button class="btn filled sm" id="vbRestore">Restore this version</button></div>${pvBody}`;Object.assign(S,keep);
+    const h=S.history[previewVer];const pvDoc=S.design&&S.design.html?designFrameHTML():null;const pvBody=pvDoc?`<div class="designwrap"><iframe id="designPreview" class="designframe ${S.device==="phone"?"phone":""}" sandbox="allow-same-origin" title="Version preview"></iframe></div>`:`<div class="morph">${pageHTML()}</div>`;st.innerHTML=`<div class="verbar"><span class="ms">history</span><span class="verbar-t"><b>Previewing</b> · ${esc(verPlain(h.what).text)} · ${verTime(h.t)}</span><button class="btn text sm" id="vbBack">Back to now</button><button class="btn filled sm" id="vbRestore">Restore this version</button></div>${pvBody}`;Object.assign(S,keep);
     if(pvDoc){const pf=$("#designPreview",st);pf.onload=()=>{const dd=pf.contentDocument;if(!dd||!dd.body)return;fillDesignPhotos(dd);const fit=()=>{pf.style.height=Math.max(320,dd.body.scrollHeight)+"px"};fit();try{new ResizeObserver(fit).observe(dd.body)}catch{}};pf.srcdoc=pvDoc}
     $("#vbBack",st).onclick=()=>{previewVer=null;renderReview()};$("#vbRestore",st).onclick=()=>$(`[data-restore="${previewVer}"]`)?.click()||(()=>{const i=previewVer;const a=stateAfter(i);snapshot("restored “"+S.history[i].what+"”");S.tokens=JSON.parse(JSON.stringify(a.tokens));S.elements=JSON.parse(JSON.stringify(a.elements));S.site=a.site?JSON.parse(JSON.stringify(a.site)):S.site;S.review=a.review;applyVersionDesign(a);previewVer=null;save();renderAll();toast("Restored that version")})();
     $$(".el",st).forEach(e=>{e.style.cursor="default"});renderReviewRail();return}
@@ -465,54 +465,10 @@ function renderDesignRail(r){
   const fails=axFailCount(dzFrameKey,designExtraChecks());
   const show=id=>{select({kind:"sec",id});S.reviewTab="panel";save();syncDesignFrame();renderReviewRail();scrollDesignTo(id)};
   let body="";
-  if(tab==="panel"&&sel){
-    /* ---- one section ---- */
-    const i=secs.indexOf(sel);const u=sectionUses(sel);const typ=dzTypical(sel);const mine=dzMinePct(sel);const grounded=u.cards.length||u.refs.length;
-    const group=(icon,label,view,items)=>items.length?`<div class="userow"><span class="ms" title="${label}">${icon}</span><div class="usechips">${items.join("")}</div></div>`:"";
-    const evidence=`${group("science","Research","research",u.cards.map(c=>`<span class="usechip" title="${esc(c.text)}">${esc(clip(c.text,90))}</span>`))}${group("photo_library","Inspiration","inspiration",u.refs.map(t=>`<span class="usechip" title="${esc(t.borrow||"")}">${esc(clip(t.title,60))}</span>`))}${group("palette","Design system","system",u.tokens.map(t=>`<span class="usechip mono" title="${esc(t.v)}">${esc(t.k)}</span>`))}`;
-    body=`<div class="row secnavrow" style="flex-wrap:nowrap"><button class="btn text sm" id="secBack"><span class="ms">arrow_back</span>All sections</button><span class="spacer"></span><button class="icon-btn" id="secPrev" aria-label="Previous section" ${i>0?"":"disabled"}><span class="ms">chevron_left</span></button><span class="body-s osv">${i+1} of ${secs.length}</span><button class="icon-btn" id="secNext" aria-label="Next section" ${i<secs.length-1?"":"disabled"}><span class="ms">chevron_right</span></button></div>
-    <div class="secpanel" data-secpanel="${esc(sel.id)}">
-      <div class="row" style="flex-wrap:nowrap"><span class="pinnum">${i+1}</span><span class="title-m" style="flex:1;min-width:0">${esc(sel.name)}</span>${sel.edited?`<span class="badge p" title="${esc(sel.ask||"")}">Edited</span>`:""}${grounded?"":`<span class="badge e">AI alone</span>`}</div>
-      <div class="rsec"><span>Decision</span></div>
-      <div class="body-m ${sel.receipt?"":"bad-t"}">${sel.receipt?esc(receiptText(sel)):"No record came back for this section."}</div>
-      <div class="rsec"><span>Based on</span></div>
-      ${evidence?`<div class="uses" style="margin-top:0">${evidence}</div>`:`<div class="body-s osv">Nothing from your research, inspiration or design system is cited. The AI decided this alone.</div>`}
-      ${typ.length?`<div class="rsec"><span>How common this choice is in AI output</span><span>${mine==null?"?":mine+"%"}</span></div>${typ.map(x=>`<div class="pr ${x[0]===sel.mine?"me":""}"><span>${esc(x[0])}${x[0]===sel.mine?" (this page)":""}</span><div class="bar ${x[0]===sel.mine&&x[1]>50?"red":""}"><i style="width:${Math.min(100,x[1])}%"></i></div><span class="mono">${x[1]}%</span></div>`).join("")}<div class="note">Estimates from the AI, not measurements.</div>`:""}
-      ${(sel.gaps||[]).length?`<div class="rsec"><span>Gaps · research missing or not used</span><span>${sel.gaps.length}</span></div>${sel.gaps.map(g=>`<div class="gap"><span class="mono">${esc(g.match(/^\[[^\]]+\]/)?.[0]||"")}</span><span>${esc(g.replace(/^\[[^\]]+\]\s*/,""))}</span></div>`).join("")}`:""}
-    </div>`}
-  else if(tab==="panel"){
-    /* ---- overview ---- */
-    const cov=designCoverage();const stale=designStale();const busy=typeof gen==="function"&&!!gen().busy;
-    const tone=(used,total)=>!total?"":used>=total?"ok":used?"w":"e";
-    const list=(items,label)=>items.length?`<details class="srcmore"><summary>${items.length} not used</summary>${items.map(x=>`<div class="body-s osv">${esc(clip(label(x),110))}</div>`).join("")}</details>`:"";
-    const row=(view,icon,name,badge,cls,text,more)=>`<div class="srcrow"><span class="ms">${icon}</span><div class="srcbody"><div class="row" style="flex-wrap:nowrap;gap:var(--sp-2)"><button class="srclink title-s" data-goview="${view}">${name}</button><span class="spacer"></span>${badge?`<span class="badge ${cls}">${badge}</span>`:""}</div><div class="body-s osv">${text}</div>${more||""}</div></div>`;
-    const R=cov.research,I=cov.inspiration,Y=cov.system;const fx=Y.fixed.colors+Y.fixed.fonts;
-    const built=`<div class="card outlined srccard"><div class="title-s">Built from</div>
-      ${row("research","science","Research",R.total?`${R.used.length} of ${R.total} insights`:"",tone(R.used.length,R.total),
-        R.total?`${R.used.length===R.total?"Every insight card is cited by a section.":`${R.used.length} insight card${R.used.length===1?" is":"s are"} cited by a section.`}${R.avoid?` ${R.avoid} rejected assumption${R.avoid===1?"":"s"} kept off the page.`:""}`:"No insight cards yet.",
-        list(R.unused,c=>c.text))}
-      ${row("inspiration","photo_library","Inspiration",I.total?`${I.used.length} of ${I.total} borrowed`:"",tone(I.used.length,I.total),
-        I.total?`${I.used.length===I.total?"Every reference you chose to borrow from is named by a section.":`${I.used.length} of the references you chose to borrow from ${I.used.length===1?"is":"are"} named by a section.`}`
-          :I.saved?"References are saved, but nothing is marked to borrow, so the page takes nothing from them.":"Nothing saved, so the page borrows from nowhere.",
-        list(I.unused,t=>t.title))}
-      ${row("system","palette","Design system",Y.total?`${Y.used.length} of ${Y.total} tokens`:"",Y.template?"w":tone(Y.used.length,Y.total),
-        Y.template?"The design system has not been drafted yet, so the page is using starting values. Generate it, then regenerate this page."
-          :`Colour, type, spacing and radius are read live from your tokens.${fx?` ${fx} value${fx===1?"":"s"} the AI wrote outside the system ${fx===1?"was":"were"} corrected to it.`:""}`,
-        list(Y.unused,t=>`${t.k}: ${t.v}`))}
-    </div>`;
-    const staleNote=stale.length?`<div class="card srcstale"><div class="row" style="flex-wrap:nowrap;align-items:flex-start;gap:var(--sp-2)"><span class="ms warn-t">sync_problem</span><div class="body-s" style="flex:1">Your ${stale.join(stale.length>2?", ":" and ")} ${stale.length>1?"have":"has"} changed since this page was designed.</div></div><div class="row" style="justify-content:flex-end"><button class="btn tonal sm" id="dzRegen" ${busy?"disabled":""}><span class="ms">refresh</span>Regenerate page</button></div></div>`:"";
-    const pf=designPatterns();const common=secs.filter(s=>(dzMinePct(s)||0)>50).length;const gaps=secs.reduce((n,s)=>n+(s.gaps||[]).length,0);
-    const line=(s,i)=>{const u=sectionUses(s);const grounded=u.cards.length||u.refs.length;
-      return`<button class="secline" data-sec="${esc(s.id)}"><span class="pinnum">${i+1}</span><span class="seclinetext"><span class="title-s">${esc(s.name)}</span><span class="body-s osv">${esc(clip(receiptText(s)||"No record came back for this section.",96))}</span></span>${s.edited?`<span class="badge p">Edited</span>`:""}${grounded?"":`<span class="badge e">AI alone</span>`}<span class="ms osv">chevron_right</span></button>`};
-    body=`${staleNote}${built}
-    ${d.reasoning?`<details class="srcmore"><summary>Why the page looks like this</summary><div class="body-s osv">${esc(dzNameCards(d.reasoning))}</div></details>`:""}
-    <div class="rsec"><span>Sections · select one for its record</span><span>${secs.length}</span></div>
-    ${secs.length?`<div class="seclist">${secs.map(line).join("")}</div>`:`<div class="note body-s">This page came back without section records.</div>`}
-    <div class="rsec"><span>Page summary</span></div>
-    <div class="body-s">${common} of ${secs.length} section${secs.length===1?"":"s"} make the most common AI choice · ${gaps} gap${gaps===1?"":"s"} · ${fails==null?"accessibility being checked":`${fails} accessibility failure${fails===1?"":"s"}`}</div>
-    ${pf.length?`<div class="rsec"><span>Pattern flags</span><span>${pf.length}</span></div><div class="audit">${pf.map(p=>`<div class="it"><span class="ms ${p.lvl==="warn"?"warn-t":"osv"}">${p.lvl==="warn"?"flag":"rule"}</span><span>${esc(p.t)}</span><button class="btn text sm" data-show="${esc(p.id)}">Show</button></div>`).join("")}</div>`:""}`}
+  if(tab==="panel"&&sel)body=dzSectionHTML(sel,secs,fails);
+  else if(tab==="panel")body=dzOverviewHTML(d,secs,fails);
   else if(tab==="audit")body=axTabHTML(dzFrameKey,designWhere,designExtraChecks());
-  else body=`<div class="row"><span class="title-s">Version history</span><span class="spacer"></span><span class="badge">${S.history.length}</span></div>${verList()}<div class="note">Every token edit, section edit and regenerated page creates a version. Restore brings back the tokens and the page design from that point; the last eight designs are kept.</div>`;
+  else body=verListCalm("Every token edit, section edit and regenerated page creates a version. Restore brings back the tokens and the page design from that point; the last eight designs are kept.");
   // Keep the reader's place when the same view redraws (a reply arriving in the prompt box).
   const mode=tab+":"+(sel?sel.id:"");const was=r.querySelector(".dzrail");const keep=was&&r._mode===mode?was.scrollTop:0;r._mode=mode;
   r.innerHTML=`<div class="tabs"><button class="${tab==="panel"?"on":""}" data-rt="panel">Decisions</button><button class="${tab==="audit"?"on":""}" data-rt="audit">Audit${fails?` <span class="badge e">${fails}</span>`:""}</button><button class="${tab==="history"?"on":""}" data-rt="history">History</button></div><div class="pane dzrail" style="padding:var(--sp-3) var(--sp-4);flex:1">${body}</div>${tab==="panel"&&sel?`<div class="dzask">${sectionPromptBox(sel)}</div>`:""}`;
@@ -520,6 +476,8 @@ function renderDesignRail(r){
   $$("[data-sec]",r).forEach(el=>el.onclick=()=>show(el.dataset.sec));
   $$("[data-show]",r).forEach(b=>b.onclick=e=>{e.stopPropagation();show(b.dataset.show)});
   $$("[data-goview]",r).forEach(b=>b.onclick=()=>go(b.dataset.goview));
+  $$("[data-secview]",r).forEach(b=>b.onclick=()=>{dzSecView=b.dataset.secview;renderReviewRail()});
+  $$("[data-gotab]",r).forEach(b=>b.onclick=e=>{e.preventDefault();S.reviewTab=b.dataset.gotab;save();renderReviewRail()});
   $("#dzRegen",r)&&($("#dzRegen",r).onclick=()=>confirmRegen("site",()=>generateFrom("site")));
   $("#secBack",r)&&($("#secBack",r).onclick=()=>{select(null);syncDesignFrame();renderReviewRail()});
   $("#secPrev",r)&&($("#secPrev",r).onclick=()=>{const p=secs[secs.indexOf(sel)-1];if(p)show(p.id)});
@@ -537,7 +495,7 @@ function renderReviewRail(){
   if(S.design&&S.design.html){return renderDesignRail(r)}
   /* With no designed page yet (a new project, or one being updated from the old
      template) the old element panel would describe a page that is not shown. */
-  if(previewVer===null){r.innerHTML=`<div class="pane-hd" style="padding:var(--sp-4) var(--sp-4) 0"><span class="title-m">Version history</span><span class="spacer"></span><span class="badge">${S.history.length}</span></div><div class="col" style="padding:0 var(--sp-4) var(--sp-4)">${verList()}</div>`;wireVer(r);return}
+  if(previewVer===null){r.innerHTML=`<div class="col" style="padding:var(--sp-4)">${verListCalm("Every change creates a version. Restore brings back the tokens and the page from that point.")}</div>`;wireVer(r);return}
   const tab=S.reviewTab||"panel";const sel=S.sel?.kind==="el"?EL[S.sel.id]:null;
   const onPage=Object.entries(EL).filter(([id,e])=>(e.page==="*"||e.page===S.page)&&!elState(id).hidden);const common=onPage.filter(([id,e])=>(e.prev.find(x=>x[0]===e.mine)?.[1]||0)>50).length;const gaps=Object.entries(EL).filter(([id,e])=>e.page==="*"||e.page===S.page).flatMap(([id,e])=>(e.gaps||[]).map(g=>({id,g})));
   const pf=patterns();const axN=axFailCount(axLegacyKey);
@@ -548,8 +506,8 @@ function renderReviewRail(){
     <div class="card" style="margin-top:var(--sp-2)"><span class="title-s">Page score</span><div class="body-s">${common} of ${onPage.length} elements are the most-common AI version · ${gaps.length} gaps · ${axN==null?"accessibility being checked":axN+" accessibility failure"+(axN===1?"":"s")} · ${pf.filter(p=>p.lvl==="warn").length} pattern flags</div></div>
     <div class="rsec"><span>Pattern flags & edge cases</span><span>${pf.length}</span></div><div class="audit">${pf.map(p=>`<div class="it"><span class="ms ${p.lvl==="warn"?"warn-t":"osv"}">${p.lvl==="warn"?"flag":"rule"}</span><span>${esc(p.t)}</span><button class="btn text sm" data-go="${p.id}">Select</button></div>`).join("")}</div>`;
   else if(tab==="audit")body=axTabHTML(axLegacyKey,legacyWhere);
-  else body=`<div class="row"><span class="title-s">Version history</span><span class="spacer"></span><span class="badge">${S.history.length}</span></div>${verList()}<div class="note">Every token edit, element change, and swap creates a version. Restore rolls tokens and element overrides back.</div>`;
-  r.innerHTML=`<div class="tabs"><button class="${tab==="panel"?"on":""}" data-rt="panel">Panel</button><button class="${tab==="audit"?"on":""}" data-rt="audit">Audit</button><button class="${tab==="history"?"on":""}" data-rt="history">History</button></div><div class="pane" style="padding:var(--sp-3) var(--sp-4);flex:1">${body}</div>`;
+  else body=verListCalm("Every token edit, element change, and swap creates a version. Restore rolls tokens and element overrides back.");
+  r.innerHTML=`<div class="tabs"><button class="${tab==="panel"?"on":""}" data-rt="panel">Panel</button><button class="${tab==="audit"?"on":""}" data-rt="audit">Audit</button><button class="${tab==="history"?"on":""}" data-rt="history">History</button></div><div class="pane" style="padding:var(--sp-3) var(--sp-4);flex:1">${body}</div>`;pinAsk(r);
   $$("[data-rt]",r).forEach(b=>b.onclick=()=>{S.reviewTab=b.dataset.rt;save();renderReviewRail()});
   $$("[data-closesel]",r).forEach(b=>b.onclick=clearSel);wireOptions(r);if(sel&&$("#pForm",r))wirePrompt(r,S.sel,`page element "${sel.name}" (id ${S.sel.id}) on the ${S.page} page. Decision: ${sel.receipt||"none — AI decided"}. Overrides: ${JSON.stringify(S.elements[S.sel.id]||{})}`);
   if(tab==="audit")wireAxTab(r,id=>{select({kind:"el",id});S.reviewTab="panel";renderReview()});
@@ -576,9 +534,13 @@ function wireOptions(r){const id=S.sel?.id;if(!id)return;
 }
 
 /* ---- Prompt a specific part (runs on the viewer's Claude account; applies edits via page tools) ---- */
-function promptBox(scopeLabel,scopeDesc){return`<div class="card outlined" style="margin-top:var(--sp-3)"><div class="row"><span class="title-s">Prompt this part</span><span class="badge p">${esc(scopeLabel)}</span></div><div class="note" style="margin:var(--sp-1) 0 var(--sp-2)">${sample?"Asks the AI with your research as context; edits apply only to this part.":"Connect an AI provider to prompt; offline, simple edits (color words, remove/restore, quoted captions) still work."}</div><div id="pOut" class="col" style="max-height:220px;overflow:auto"></div><form id="pForm" class="row" style="flex-wrap:nowrap;margin-top:var(--sp-2)"><input class="inl" id="pIn" style="border:1px solid var(--outline);height:40px;border-radius:20px;padding:0 var(--sp-4)" placeholder="e.g. “make this warmer” · “why this?” · “use the hands photo”"><button class="icon-btn on" aria-label="Send"><span class="ms">send</span></button></form></div>`}
+/* The box itself is the shared one in 41-calm-rail.js, the same on every page. */
+function promptBox(scopeLabel,scopeDesc){const tk=T(scopeLabel);return`<div class="askslot">${askBox({label:tk?decName(tk):scopeLabel,out:"pOut",form:"pForm",input:"pIn",
+  note:sample?"Asks the AI with your research as context; edits apply only to this part.":"Connect an AI provider to prompt; offline, simple edits (color words, remove/restore, quoted captions) still work.",
+  examples:tk?["why this?","make this warmer","darker"]:["why this?","use the hands photo","remove this"],placeholder:sample?"Ask why, or ask for a change":"Try “darker” or “warmer”",
+  offline:sample?"":"No AI connected. Simple edits still work here: colour words like “darker” or “warmer”, remove, restore, or a quoted caption."})}</div>`}
 let pTurns=[],pScope=null,pBusy=false;
-function wirePrompt(r,scope,desc){if(pScope!==scope.kind+":"+scope.id){pTurns=[];pScope=scope.kind+":"+scope.id}const out=$("#pOut",r);out.innerHTML=pTurns.map(t=>`<div class="msg ${t.role==="user"?"me":""}">${esc(t.content)}</div>`).join("");
+function wirePrompt(r,scope,desc){if(pScope!==scope.kind+":"+scope.id){pTurns=[];pScope=scope.kind+":"+scope.id}const out=$("#pOut",r);out.innerHTML=pTurns.map(t=>`<div class="msg ${t.role==="user"?"me":""}">${esc(t.content)}</div>`).join("");if(pTurns.length)askOpen(out);
   $("#pForm",r).onsubmit=async e=>{e.preventDefault();if(pBusy)return;const q=$("#pIn",r).value.trim();if(!q)return;$("#pIn",r).value="";pTurns.push({role:"user",content:q});out.insertAdjacentHTML("beforeend",`<div class="msg me">${esc(q)}</div><div class="msg" id="pPending">Thinking…</div>`);out.scrollTop=out.scrollHeight;pBusy=true;
     try{let text;if(sample){const tools=[
         {name:"set_token",description:"Change a design token's value (and optionally why/not). Pages re-render.",inputSchema:{type:"object",properties:{key:{type:"string"},value:{type:"string"},why:{type:"string"},not:{type:"string"}},required:["key","value"]},execute:({key,value,why,not:n})=>{const t=T(String(key));if(!t)throw new Error("unknown token");setToken(t.k,String(value),why,n);return{ok:true}}},

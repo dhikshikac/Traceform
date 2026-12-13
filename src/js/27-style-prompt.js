@@ -17,8 +17,13 @@ function wireStylePrompt(r, scope, fields, ctx) {
   const note = form.parentElement && $(".note", form.parentElement);
   if (note) note.textContent = sample ? "Describe the change you want. The suggestion shows in the preview; Apply to keep it or Cancel to drop it."
     : "Offline, try words like bigger, smaller, bolder, lighter, tighter, looser, rounder or sharper, or ask why. Connect an AI provider for anything else.";
-  const inp = $("#pIn", r); if (inp) inp.placeholder = "e.g. “make this easier to read” · “why this?”";
+  const off = form.parentElement && $(".askoff span:last-child", form.parentElement);
+  if (off) off.textContent = "No AI connected. Simple edits still work here: bigger, smaller, bolder, lighter, tighter, looser, rounder or sharper.";
+  const inp = $("input", form); if (inp && !sample) inp.placeholder = "Try “bigger” or “tighter”";
+  const exs = form.parentElement && $(".askexs", form.parentElement);
+  if (exs) exs.innerHTML = ["why this?", "make this easier to read", "a bit tighter"].map(q => `<button type="button" class="askex" data-askex="${esc(q)}">${esc(q)}</button>`).join("");
   out.innerHTML = pTurns.map(t => `<div class="msg ${t.role === "user" ? "me" : ""}">${esc(t.content)}</div>`).join("");
+  if (pTurns.length) askOpen(out);
   const cur = () => Object.fromEntries(fields.map(f => [f.k, $("#" + f.id, r) ? $("#" + f.id, r).value : ""]));
   const fill = vals => {
     let n = 0;

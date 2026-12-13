@@ -38,6 +38,15 @@ async function getJSON(url) {
   } finally { clearTimeout(t); }
 }
 
+// Wikimedia refuses hotlinked full-size originals (HTTP 429) but serves its own
+// resized copies, which are also a sensible weight for a web page: ask for 1280px.
+function wikiSized(u, w) {
+  // Never wider than the original: Wikimedia will not scale a picture up.
+  const px = w && w <= 1280 ? w - 1 : 1280;
+  const m = String(u || "").match(/^https:\/\/upload\.wikimedia\.org\/wikipedia\/commons\/([0-9a-f])\/([0-9a-f]{2})\/([^/?#]+\.(?:jpe?g|png|webp))$/i);
+  return m ? `https://upload.wikimedia.org/wikipedia/commons/thumb/${m[1]}/${m[2]}/${m[3]}/${px}px-${m[3]}` : u;
+}
+
 // Openverse ranks loosely, so ask for more than we need and filter down to
 // images actually usable as site photography: landscape-ish and large enough.
 async function openverse(q, want) {
@@ -51,7 +60,7 @@ async function openverse(q, want) {
   return (d.results || []).map(r => ({
     tags: (r.tags || []).map(t => (t && t.name) || "").join(" "),
     id: "ov:" + r.id,
-    src: r.url,
+    src: wikiSized(r.url, r.width),
     thumb: r.thumbnail || r.url,
     w: r.width || 0,
     h: r.height || 0,
@@ -114,6 +123,10 @@ function words(t) {
 function stem(w) { return w.replace(/(ies|es|s)$/, m => (m === "ies" ? "y" : "")); }
 // Junk that is technically a photo but never usable as site imagery.
 const JUNK = /\b(abandoned|derelict|demolition|closed|vacant|for sale|logo|map of|diagram|chart|screenshot|poster|signage|coat of arms|plaque)\b/i;
+// Museum scans and artwork are not photographs of the thing: a 1940 watercolour of
+// a mortar, a porcelain saucer from a collection, a drawing of a cat.
+const MUSEUM = /museum|institute|gallery|galleries|archive|library|smithsonian|rijks|lacma|getty|wellcome|metmuseum|clevelandart|nationaal|\/website\/\d{4}-\d{2}\/(?:aic|met|rijks|nga|smith)/i;
+const ARTWORK = /\b(museum|collection|antique|porcelain|saucer|inscription|inscribed|dynasty|millennium|bce?|neolithic|bronze age|iron age|qing|ming|kangxi|edo period|meiji|engraving|etching|lithograph|woodcut|illustration|drawing|sketch|painting|watercolou?r|print|scan|specimen|artist unknown|culture|neolithic|artifact|artefact)\b|\b[A-Z]{1,4}[ _]?\d{4}\.\d+\b|\((?:ca?\.|circa)\s*\d{3,4}\)|\b(?:ca?\.|circa)\s*1[0-9]{3}\b/i;
 
 // Words that describe almost any photograph. Openverse's tags are machine-generated
 // and full of these, so matching only on them scores high while depicting nothing:
@@ -124,7 +137,13 @@ const GENERIC = new Set(("fresh green red blue white black brown yellow orange d
   + "wooden wood metal glass plastic paper table surface floor wall indoor outdoor "
   + "people person group man woman hand hands holding piled pile stack row set "
   + "large small big little old new modern natural organic colorful assorted various "
-  + "food drink object thing item product display shop store market").split(" "));
+  + "food drink object thing item product display shop store market "
+  // How a photo is shot, not what is in it: "grower portrait hands" once matched a
+  // drawing of a cat on "portrait" alone.
+  + "portrait overhead aerial daylight sunlight shot scene detail texture still life "
+  + "lifestyle interior exterior candid documentary editorial style mood warm cozy "
+  // What a thing is served or carried in: the dish or the produce is the subject.
+  + "bowl plate dish cup mug tray platter basket crate box jar bag").split(" "));
 
 function relevance(p, qWords) {
   const hay = new Set(words(p.alt + " " + (p.tags || "")).map(stem));
@@ -133,9 +152,27 @@ function relevance(p, qWords) {
   // The subject itself must appear, not just the adjectives around it.
   const subject = qWords.filter(w => !GENERIC.has(w));
   if (subject.length && !subject.some(w => hay.has(w))) return 0;
+  // A phrase that names two or more things needs two of them in the photo: one
+  // shared word is how "ceramic bowls" landed on a museum saucer.
+  const subjectHits = subject.filter(w => hay.has(w)).length;
+  if (subject.length >= 2 && subjectHits < 2) return 0;
+  // With three or more, at least half: "larb muang pork" is not any pork dish.
+  if (subject.length >= 3 && subjectHits * 2 < subject.length) return 0;
+  // The phrase leads with its subject ("mortar pestle ceramic herbs"): that word must
+  // be in the photo unless nearly everything else is. A long caption about a steak
+  // dinner once matched on "ceramic" and "herbs".
+  if (subject.length >= 3 && !hay.has(subject[0]) && subjectHits < subject.length - 1) return 0;
   const hits = matched.length;
   let sc = hits / qWords.length;
+  // "Pan-seared salmon with ... a crisp salad mix" is a photo of salmon: when the
+  // subject only shows up after "with", the photo is of something else.
+  const cap = String(p.alt || "").toLowerCase(), cut = cap.search(/\s(with|served with|alongside|beside|next to|and a)\s/);
+  if (cut > 0 && !subject.some(w => cap.slice(0, cut).includes(w)) && subject.some(w => cap.slice(cut).includes(w))) sc -= 0.5;
   if (JUNK.test(p.alt || "")) sc -= 0.5;
+  if (ARTWORK.test(p.alt || "") || ARTWORK.test(p.tags || "")) sc -= 0.6;
+  // Museum and archive accounts post catalogue objects under plain titles ("Bowl with
+  // Peonies" from the Art Institute of Chicago): a photo of a dish, not of food.
+  if (MUSEUM.test(p.creator || "") || MUSEUM.test(p.src || "")) sc -= 0.6;
   // A bare street address or catalogue number as a title means an untitled scan.
   if (/^\s*\d{3,}[\s-]/.test(p.alt || "")) sc -= 0.25;
   if (p.w >= 1600) sc += 0.05;

@@ -509,9 +509,10 @@ footer{font-size:11px;color:var(--on-surface-variant);padding-block:var(--sp-2);
 .shotwrap.failed>.shotfb{display:block}
 
 /* Shown instead of a screenshot when a real site cannot be captured. */
-.nopreview{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--sp-1);height:100%;padding:var(--sp-4);text-align:center;background:var(--surface-container-high);color:var(--on-surface-variant)}
-.nopreview .ms{font-size:28px;opacity:.7}
-.nopreview b{color:var(--on-surface)}
+.nopreview{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--sp-1);height:100%;padding:var(--sp-4);text-align:center;background:#D2D2D2;color:#4A4A4A}
+.nopreview b{color:#2A2A2A}
+/* The shared image placeholder's mark (01-image-placeholder.js). */
+.phmark{display:block;width:min(45%,120px);aspect-ratio:1;flex:none;background:center/contain no-repeat}
 .mocktag{position:absolute;left:8px;bottom:8px;z-index:3;background:color-mix(in srgb,var(--surface) 86%,transparent);color:var(--on-surface-variant);border:1px solid var(--outline-variant);border-radius:999px;padding:var(--sp-0) var(--sp-2);font-size:11px}
 
 .chip.sm.ok{background:transparent;border:1px solid var(--outline-variant);color:var(--on-surface-variant);cursor:default}
@@ -604,8 +605,6 @@ footer{font-size:11px;color:var(--on-surface-variant);padding-block:var(--sp-2);
 /* Design system: generated spec sheets and the designer's own photographs. */
 .sysrule{display:flex;flex-direction:column;gap:var(--sp-1);padding:var(--sp-3) var(--sp-3);border-radius:8px;background:var(--surface-container-low);cursor:pointer}
 .sysrule.sel{outline:2px solid var(--primary)}
-.sysavoid{display:flex;gap:var(--sp-3);align-items:flex-start}
-.sysavoid>.ms{font-size:20px;flex:none;margin-top:var(--sp-0)}
 .crow .cinfo{display:flex;flex-direction:column;gap:var(--sp-0)}
 
 .uiname{flex:1;min-width:0;border:1px solid transparent;border-radius:8px;padding:var(--sp-1) var(--sp-2);margin-left:calc(var(--sp-2) * -1)}
@@ -641,8 +640,7 @@ footer{font-size:11px;color:var(--on-surface-variant);padding-block:var(--sp-2);
 .sysdemo{display:flex;flex-direction:column;gap:var(--sp-3);padding:var(--sp-4);border-radius:12px;border:1px solid var(--outline-variant)}
 .sysdemo .ccell{background:transparent;border:1px dashed color-mix(in srgb,currentColor 22%,transparent)}
 .sysdemo .label-m{color:inherit;opacity:.7}
-.sysph{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--sp-2);text-align:center;padding:var(--sp-3);background:var(--surface-container-high);color:var(--on-surface-variant);font-size:12px}
-.sysph .ms{font-size:24px}
+.sysph{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--sp-1);text-align:center;padding:var(--sp-3);background:#D2D2D2;color:#4A4A4A;font-size:12px}
 
 /* A real site named on an Inspiration card: icon, name, and its "live" tag on one line. */
 .insp-site{display:flex;align-items:center;gap:var(--sp-2);min-width:0;padding:var(--sp-2) var(--sp-3);border-radius:8px;background:var(--surface-container);color:var(--on-surface);text-decoration:none;font-size:13px}
@@ -683,3 +681,164 @@ footer{font-size:11px;color:var(--on-surface-variant);padding-block:var(--sp-2);
 
 /* Review: the view toggles sit under the generate bar. */
 #v-review #revSum{flex:none;gap:var(--sp-2)}
+
+/* Are.na in Explore */
+.arena-hd{margin-top:var(--sp-5);align-items:flex-end;gap:var(--sp-4);flex-wrap:wrap}
+.arena-form{gap:var(--sp-2);flex-wrap:nowrap;flex:0 0 auto}.arena-form .btn{flex:none}
+.arena-form .inl{border:1px solid var(--outline);height:36px;border-radius:18px;padding:0 var(--sp-4);min-width:200px;background:transparent;color:var(--on-surface)}
+.arena-qs{gap:var(--sp-2);flex-wrap:wrap;margin:var(--sp-2) 0 var(--sp-3)}
+
+/* ---------- Calmer side panels (41-calm-rail.js) ---------- */
+/* A row that folds open. */
+.folds{display:flex;flex-direction:column}
+.fold{border-top:1px solid var(--outline-variant)}
+.fold:last-child{border-bottom:1px solid var(--outline-variant)}
+.fold>summary,.pagelink{display:flex;align-items:center;gap:var(--sp-3);min-height:44px;padding:var(--sp-1) 0;cursor:pointer;list-style:none;font-size:13.5px;color:var(--on-surface)}
+.fold>summary::-webkit-details-marker{display:none}
+.fold>summary>.ms:first-child,.pagelink>.ms:first-child{font-size:18px;color:var(--on-surface-variant);flex:none}
+.fold-l{flex:1;min-width:0}
+.fold-r{color:var(--on-surface-variant);font-size:12.5px;display:flex;gap:var(--sp-1);align-items:center;flex:none}
+.fold-chev{font-size:18px;color:var(--on-surface-variant);transition:transform .15s;flex:none}
+details[open]>summary .fold-chev{transform:rotate(180deg)}
+.fold-b{display:flex;flex-direction:column;gap:var(--sp-2);padding:0 0 var(--sp-3) calc(18px + var(--sp-3))}
+.fold>summary:focus-visible,.pagelink:focus-visible{outline:2px solid var(--primary);outline-offset:2px;border-radius:6px}
+
+/* The decision and its evidence. */
+.dzclaim{font-size:18px;line-height:1.35}
+.evs{display:flex;flex-direction:column;gap:var(--sp-2)}
+.evcard{display:flex;gap:var(--sp-2);padding:var(--sp-3);border-radius:12px;background:var(--surface-container-lowest);border:1px solid var(--outline-variant)}
+.evcard>.ms{font-size:18px;color:var(--primary);flex:none}
+.evb{display:flex;flex-direction:column;gap:var(--sp-0);min-width:0}
+.evt{font-size:13.5px;font-weight:500;line-height:1.4}
+.evq{font-size:13px;line-height:1.4;font-style:italic;color:var(--on-surface-variant)}
+.evsrc{display:flex;gap:var(--sp-1);align-items:center;font-size:12px;color:var(--on-surface-variant);margin-top:var(--sp-0)}
+.evsrc .ms{font-size:14px}
+.tokrow{display:flex;justify-content:space-between;gap:var(--sp-3);padding:var(--sp-0) 0;border-bottom:1px dashed var(--outline-variant)}
+.tokrow .body-s{text-align:right;min-width:0;overflow-wrap:anywhere}
+.seg.sm button{height:28px;padding:0 var(--sp-3);font-size:12.5px}
+.secpanel .seg{flex:none}
+
+/* Trace: one chain from what someone said to the page. */
+.trace{display:flex;flex-direction:column;position:relative}
+.trace::before{content:"";position:absolute;left:15px;top:16px;bottom:24px;border-left:2px solid var(--primary-container)}
+.tstep{display:flex;gap:var(--sp-3);padding-bottom:var(--sp-3);position:relative}
+.tstep>.ms{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--primary-container);color:var(--on-primary-container);font-size:18px;flex:none}
+.tstep:last-child>.ms{background:var(--primary);color:var(--on-primary)}
+.tmain{font-size:14px;line-height:1.4;margin:var(--sp-0) 0}
+
+/* The overview's "This page" box. */
+.pagebox{display:flex;flex-direction:column;padding:var(--sp-3) var(--sp-3) var(--sp-1);border-radius:14px;background:var(--surface-container-lowest);border:1px solid var(--outline-variant)}
+.pagebox>.label-m{margin-bottom:var(--sp-1)}
+.pagebox .fold:first-of-type{border-top:0}.pagebox .fold:last-child{border-bottom:0}
+.pagelink{width:100%;background:none;border:0;border-top:1px solid var(--outline-variant);text-align:left;font:inherit;font-size:13.5px}
+.srcgo{align-self:flex-start;margin-left:calc(var(--sp-2) * -1)}
+.unused{display:flex;flex-direction:column;gap:var(--sp-0);padding-left:var(--sp-3);border-left:2px solid var(--outline-variant)}
+
+/* "Prompt this part", the same everywhere. */
+.askslot{margin-top:var(--sp-3)}
+.askbox{display:flex;flex-direction:column;gap:var(--sp-2)}
+.askbox:not(.open)>:not(.askform){display:none}
+.askbox.open{padding:var(--sp-3);border-radius:16px;background:var(--surface-container-lowest);border:1px solid var(--outline-variant);box-shadow:0 -4px 16px rgba(0,0,0,.06)}
+.askhd{display:flex;align-items:center;gap:var(--sp-2);margin:calc(var(--sp-1) * -1) calc(var(--sp-2) * -1) 0 0}
+.askhd>.ms{font-size:18px;color:var(--primary)}
+.askhd .icon-btn{width:32px;height:32px}
+.askhelp{margin:0}
+.askexs{display:flex;flex-wrap:wrap;gap:var(--sp-1)}
+.askex{font:inherit;font-size:12.5px;height:28px;padding:0 var(--sp-3);border-radius:14px;border:1px solid var(--outline-variant);background:var(--surface-container-low);color:var(--on-surface-variant);cursor:pointer}
+.askex:hover,.askex:focus-visible{border-color:var(--primary);color:var(--primary)}
+.askthread{max-height:260px;overflow:auto;gap:var(--sp-2)}
+.askthread:empty{display:none}
+.askform{display:flex;align-items:center;gap:var(--sp-1);flex-wrap:nowrap}
+.askform .inl{border:1px solid var(--outline);height:44px;border-radius:22px;padding:0 var(--sp-4);background:var(--surface);color:var(--on-surface)}
+.askbox.open .askform .inl{background:var(--surface-container-low)}
+.askform .inl:focus{outline:none;border:2px solid var(--primary);padding:0 calc(var(--sp-4) - 1px)}
+.askbox.off .askform .inl{background:var(--surface-container);border-color:var(--outline-variant)}
+#rail-review .dzask{padding:var(--sp-3) var(--sp-4)}
+
+/* History: grouped by where the change happened. */
+.verlist{display:flex;flex-direction:column}
+.verrun{border-top:1px solid var(--outline-variant)}
+.verrun>summary{display:flex;align-items:center;gap:var(--sp-2);min-height:36px;cursor:pointer;list-style:none;font-size:11.5px;font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:var(--on-surface-variant)}
+.verrun>summary::-webkit-details-marker{display:none}
+.verrun>summary>.ms:first-child{font-size:17px}
+.verrun>summary .body-s,.verrun>summary .badge{text-transform:none;letter-spacing:0}
+.ver2{display:flex;align-items:center;gap:var(--sp-2);padding:var(--sp-2) var(--sp-2) var(--sp-2) var(--sp-1);border-radius:10px;font-size:13.5px;cursor:pointer}
+.ver2:hover{background:var(--surface-container)}
+.ver2 .d{width:7px;height:7px;border-radius:50%;background:var(--outline);flex:none;margin:0 var(--sp-1)}
+.ver2.cur .d,.ver2.on .d{background:var(--primary)}
+.ver2.on{background:var(--primary-container);color:var(--on-primary-container)}
+.ver2 .vt{flex:1;min-width:0}
+.ver2 .vtm{flex:none;font-variant-numeric:tabular-nums}
+.sw{width:14px;height:14px;border-radius:4px;border:1px solid rgba(0,0,0,.2);flex:none}
+/* The previewed version and its actions read as one block: the highlight wraps both,
+   and the Restore button's left edge sits on the dot's left edge (row padding + dot margin). */
+.verpick{background:var(--primary-container);color:var(--on-primary-container);border-radius:12px;margin-bottom:var(--sp-2)}
+.verpick .ver2.on{background:transparent}
+.verpick .ver2:hover{background:transparent}
+.veracts{display:flex;gap:var(--sp-2);align-items:center;flex-wrap:wrap;padding:0 var(--sp-2) var(--sp-2) calc(var(--sp-1) * 2)}
+.veracts .btn.text{padding:0 var(--sp-2)}
+
+/* Audit: what to fix first, what passed folded. */
+.axhead{display:flex;flex-direction:column;gap:var(--sp-2)}
+.axhead .score .big{width:84px;height:84px}.axhead .score .big span{width:70px;height:70px}.axhead .score .big b{font-size:17px}.axhead .score .big small{font-size:9.5px;white-space:nowrap}
+.axtodo{display:flex;flex-direction:column;gap:var(--sp-2)}
+details.axitem{display:block;padding:0;border-left:0;border:1px solid var(--outline-variant)}
+details.axitem[open]{border-color:var(--error)}
+details.axitem.review[open]{border-color:var(--warn)}
+details.axitem>summary{list-style:none;cursor:pointer;padding:var(--sp-3);align-items:flex-start}
+details.axitem>summary::-webkit-details-marker{display:none}
+.axsum{flex:1;min-width:0;display:flex;flex-direction:column;gap:var(--sp-0)}
+.axbody{display:flex;flex-direction:column;gap:var(--sp-2);padding:0 var(--sp-3) var(--sp-3) calc(var(--sp-3) + 20px + var(--sp-2))}
+details.axgroup{display:block;padding:0;border-top:1px solid var(--outline-variant)}
+details.axgroup:first-child{border-top:0}
+details.axgroup>summary{display:flex;align-items:center;gap:var(--sp-2);padding:var(--sp-2) 0;cursor:pointer;list-style:none}
+details.axgroup>summary::-webkit-details-marker{display:none}
+details.axgroup>.axok{padding-left:var(--sp-2)}
+/* Text keeps a readable width; the buttons wrap under it on a phone. */
+.verbar-t{flex:1 1 200px;min-width:0}
+/* With no AI connected, one line under the input says what still works, everywhere. */
+.askoff{display:flex;gap:var(--sp-2);align-items:flex-start;font-size:12.5px;line-height:1.4;color:var(--on-surface-variant);padding:0 var(--sp-2)}
+.askoff .ms{font-size:16px;flex:none;margin-top:var(--sp-0)}
+.askbox:not(.open)>.askoff{display:flex}
+.askform .icon-btn:disabled{opacity:.38;cursor:default;background:transparent}
+
+/* Every prompt box pinned to the bottom of its side panel, as on Review (pinAsk in 41-calm-rail.js). */
+.haspin>.askslot{margin:0;flex:none;padding:var(--sp-2) var(--sp-4) var(--sp-3);border-top:1px solid var(--outline-variant);background:var(--surface-container-low)}
+.haspin>.pinscroll{display:flex;flex-direction:column;gap:var(--sp-3)}
+.haspin>.pinscroll>.pane{padding:0 !important;overflow:visible}
+@media (min-width:1081px){
+  .pane.haspin{overflow:hidden;padding:0;gap:0}
+  .haspin>.pinscroll{flex:1 1 auto;min-height:0;overflow-y:auto;padding:var(--sp-4)}
+}
+@media (max-width:1080px){
+  .haspin>.askslot{padding:var(--sp-3) 0 0}
+}
+
+/* Buttons that go to the next step: the arrow trails the words, and the side with
+   the icon gets the smaller padding, as on any button with an icon at one end. */
+.btn.next{padding-right:var(--sp-4)}
+
+/* Dropdowns: our own arrow, set in from the edge like the text is, in the text colour
+   (so it follows dark mode). The browser's own arrow sat against the right edge. */
+select:not([multiple]):not([size]){appearance:none;-webkit-appearance:none;padding-right:calc(var(--sp-3) + 20px) !important;
+  background-image:linear-gradient(45deg,transparent 50%,var(--on-surface-variant) 50%),linear-gradient(135deg,var(--on-surface-variant) 50%,transparent 50%) !important;
+  background-position:calc(100% - var(--sp-3) - 7px) 50%,calc(100% - var(--sp-3) - 2px) 50% !important;background-size:5px 5px,5px 5px !important;background-repeat:no-repeat !important}
+select:not([multiple]):not([size]):disabled{opacity:.6}
+.rsum .chip.sm{height:32px;border-radius:16px}
+
+/* "About these settings", "More details", "Edit content": the same fold row as everywhere
+   else, a chevron on the right instead of the browser's small triangle on the left. */
+#sysWhy>summary,#tkMore>summary,.cedit>summary{list-style:none;display:flex;align-items:center;gap:var(--sp-2);min-height:40px}
+#sysWhy>summary::-webkit-details-marker,#tkMore>summary::-webkit-details-marker,.cedit>summary::-webkit-details-marker{display:none}
+#sysWhy>summary::after,#tkMore>summary::after,.cedit>summary::after{content:"expand_more";font-family:"Material Symbols Outlined";font-size:20px;font-weight:normal;margin-left:auto;color:var(--on-surface-variant);transition:transform .15s}
+#sysWhy[open]>summary::after,#tkMore[open]>summary::after,.cedit[open]>summary::after{transform:rotate(180deg)}
+/* Insight card footer stays one line: the source file shortens with "…" rather than
+   dropping onto its own line at the far right. */
+.icmeta{flex-wrap:nowrap}.icmeta>*{flex:none}.icmeta>.icsrc{flex:0 1 auto;min-width:0;max-width:none}
+/* Token rows: a straight divider (the rounded corners for the hover outline bent its ends). */
+.trow.pick,.srow.pick{border-radius:8px 8px 0 0}
+/* Spacing samples take only the room they need, so short steps don't sit in tall empty rows. */
+.sbox{height:auto;min-height:40px;padding:var(--sp-1) 0}
+/* Component state examples line up along their tops; the note under a grid gets breathing room. */
+.cgrid>.ccell{align-self:start}
+.pick>.cgrid+.mono,.pick>.cgrid~.mono{margin-top:var(--sp-3)}
