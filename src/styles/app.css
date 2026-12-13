@@ -542,6 +542,9 @@ footer{font-size:11px;color:var(--on-surface-variant);padding-block:var(--sp-2);
 .designwrap{display:flex;justify-content:center}
 .designframe{width:100%;border:0;background:var(--surface-container-lowest);border-radius:12px;display:block}
 .designframe.phone{width:390px;max-width:100%;box-shadow:var(--e2);border-radius:20px}
+/* Desktop: laid out at desktop width, then shrunk to the pane (see dzFitWidth). */
+.designwrap.scaled{justify-content:flex-start;overflow:hidden}
+.designframe.scaled{width:calc(100% / var(--dz-s))!important;max-width:none;flex:none;transform:scale(var(--dz-s));transform-origin:0 0}
 .pinnum{width:20px;height:20px;border-radius:50%;background:var(--primary);color:var(--on-primary);font:600 11px/20px system-ui;text-align:center;flex:none}
 
 /* Review rail for a designed page: what it was built from, then each section. */
@@ -634,6 +637,8 @@ footer{font-size:11px;color:var(--on-surface-variant);padding-block:var(--sp-2);
      changes height as photos load. The inline height set for phones is overridden. */
   #v-review .stage>.designwrap{flex:1 1 auto;min-height:0}
   #v-review .designframe{height:100%!important}
+  #v-review .stage>.designwrap.scaled{flex:1 1 0}
+  #v-review .designframe.scaled{height:calc(100% / var(--dz-s))!important}
 }
 #genslot-review:empty{display:none}
 #genslot-review .genbar{margin:0}

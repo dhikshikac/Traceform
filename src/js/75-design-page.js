@@ -1341,7 +1341,38 @@ function mountDesignFrame(st) {
     [...st.children].forEach(c => { if (!c.classList.contains("designwrap")) c.remove(); });
   }
   f.classList.toggle("phone", S.device === "phone");
+  dzFitWidth(f);
   syncDesignFrame();
+}
+/* Desktop shows the page the way a desktop browser lays it out (1440px wide),
+   shrunk to fit the pane, rather than reflowed to the pane's narrower width,
+   which squeezed columns and made the type look oversized. */
+var DZ_DESK = 1440;
+function dzFitWidth(f) {
+  const wrap = f && f.parentElement; if (!wrap) return;
+  const s = f.classList.contains("phone") ? 1 : Math.min(1, wrap.clientWidth / DZ_DESK);
+  const on = s > 0 && s < 1;
+  f.classList.toggle("scaled", on); wrap.classList.toggle("scaled", on);
+  f.style.setProperty("--dz-s", String(on ? s : 1));
+  if (!wrap._dzRO) { try { wrap._dzRO = new ResizeObserver(() => dzFitWidth(wrap.querySelector("iframe"))); wrap._dzRO.observe(wrap); } catch { } }
+  // Narrow windows let the page set its own height; the shrunk copy then needs a box its visible size.
+  wrap.style.height = on && !matchMedia("(min-width:1081px)").matches ? Math.round(f.offsetHeight * s) + "px" : "";
+}
+/* The same for a page that sits in a scrolling box (the System preview): laid
+   out at desktop width and shrunk to the box. A transform keeps the frame's
+   layout size, so negative margins take back the space the shrinking frees. */
+function dzScaleBox(f, box) {
+  if (!f || !box) return;
+  const cs = getComputedStyle(box);
+  const w = box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+  const s = Math.min(1, w / DZ_DESK), on = s > 0 && s < 1;
+  f.style.width = on ? DZ_DESK + "px" : "";
+  f.style.maxWidth = on ? "none" : "";
+  f.style.transformOrigin = "0 0";
+  f.style.transform = on ? `scale(${s})` : "";
+  f.style.marginRight = on ? -Math.round(DZ_DESK * (1 - s)) + "px" : "";
+  f.style.marginBottom = on ? -Math.round(f.offsetHeight * (1 - s)) + "px" : "";
+  if (!box._dzRO) { try { let lw = box.clientWidth; box._dzRO = new ResizeObserver(() => { if (box.clientWidth !== lw) { lw = box.clientWidth; dzScaleBox(box.querySelector("iframe"), box); } }); box._dzRO.observe(box); } catch { } }
 }
 function wireDesignFrame(f) {
   const doc = f.contentDocument; if (!doc) return;
@@ -1361,7 +1392,7 @@ function wireDesignFrame(f) {
     el.style.cursor = "pointer";
     el.addEventListener("click", ev => { ev.preventDefault(); ev.stopPropagation(); dzShowPage(p.key); }, true);
   });
-  const fit = () => { try { f.style.height = Math.max(320, doc.body.scrollHeight) + "px"; } catch { } };
+  const fit = () => { try { f.style.height = Math.max(320, doc.body.scrollHeight) + "px"; dzFitWidth(f); } catch { } };
   f._fit = fit;
   try { new ResizeObserver(fit).observe(doc.body); } catch { }
   try { doc.fonts.ready.then(fit); } catch { }

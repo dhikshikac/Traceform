@@ -204,7 +204,7 @@ function wireSysDesignPreview(c,f,sec){
     try{fillDesignPhotos(d)}catch{}
     const pr=getComputedStyle(document.documentElement).getPropertyValue("--primary").trim()||"currentColor";
     const css=d.createElement("style");css.textContent=`[data-sp]{cursor:pointer}[data-sp]:hover{outline:1px solid ${pr};outline-offset:-1px}[data-sp]:focus-visible{outline:2px solid ${pr};outline-offset:-2px}.sp-shared{outline:2px dashed ${pr}!important;outline-offset:-2px}.sp-sel{outline:2px solid ${pr}!important;outline-offset:-2px}`;d.head.appendChild(css);
-    const fit=()=>{f.style.height=d.documentElement.scrollHeight+"px"};fit();
+    const fit=()=>{dzScaleBox(f,canvas);f.style.height=d.body.scrollHeight+"px";dzScaleBox(f,canvas)};fit();
     try{new ResizeObserver(fit).observe(d.body)}catch{}try{d.fonts.ready.then(fit)}catch{}
     if(canvas&&window.__sysPrevScroll){canvas.scrollTop=window.__sysPrevScroll;window.__sysPrevScroll=0}
     const root=d.querySelector(".pg")||d.body;
@@ -405,7 +405,7 @@ function renderReview(){syncEL();
   if(!designed&&typeof dzFrameKey!=="undefined")dzFrameKey=null;
   if(previewVer!==null&&S.history[previewVer]){const keep={tokens:S.tokens,elements:S.elements,sel:S.sel,site:S.site,review:S.review,design:S.design};const at=stateAfter(previewVer);if("design" in at)S.design=at.design;S.tokens=at.tokens;S.elements=at.elements;S.site=at.site;S.review=at.review;S.sel=null;syncEL();
     const h=S.history[previewVer];const pvDoc=S.design&&S.design.html?designFrameHTML():null;const pvBody=pvDoc?`<div class="designwrap"><iframe id="designPreview" class="designframe ${S.device==="phone"?"phone":""}" sandbox="allow-same-origin" title="Version preview"></iframe></div>`:`<div class="morph">${pageHTML()}</div>`;st.innerHTML=`<div class="verbar"><span class="ms">history</span><span class="verbar-t"><b>Previewing</b> · ${esc(verPlain(h.what).text)} · ${verTime(h.t)}</span><button class="btn text sm" id="vbBack">Back to now</button><button class="btn filled sm" id="vbRestore">Restore this version</button></div>${pvBody}`;Object.assign(S,keep);
-    if(pvDoc){const pf=$("#designPreview",st);pf.onload=()=>{const dd=pf.contentDocument;if(!dd||!dd.body)return;fillDesignPhotos(dd);const fit=()=>{pf.style.height=Math.max(320,dd.body.scrollHeight)+"px"};fit();try{new ResizeObserver(fit).observe(dd.body)}catch{}};pf.srcdoc=pvDoc}
+    if(pvDoc){const pf=$("#designPreview",st);pf.onload=()=>{const dd=pf.contentDocument;if(!dd||!dd.body)return;fillDesignPhotos(dd);const fit=()=>{pf.style.height=Math.max(320,dd.body.scrollHeight)+"px";dzFitWidth(pf)};fit();try{new ResizeObserver(fit).observe(dd.body)}catch{}};pf.srcdoc=pvDoc}
     $("#vbBack",st).onclick=()=>{previewVer=null;renderReview()};$("#vbRestore",st).onclick=()=>$(`[data-restore="${previewVer}"]`)?.click()||(()=>{const i=previewVer;const a=stateAfter(i);snapshot("restored “"+S.history[i].what+"”");S.tokens=JSON.parse(JSON.stringify(a.tokens));S.elements=JSON.parse(JSON.stringify(a.elements));S.site=a.site?JSON.parse(JSON.stringify(a.site)):S.site;S.review=a.review;applyVersionDesign(a);previewVer=null;save();renderAll();toast("Restored that version")})();
     $$(".el",st).forEach(e=>{e.style.cursor="default"});renderReviewRail();return}
   /* Showing the empty scaffold as though it were a design is what made the Review
